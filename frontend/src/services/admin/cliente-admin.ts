@@ -6,9 +6,20 @@
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000/api').replace(/\/$/, '');
 
 let csrfToken: string | null = null;
+let redirigiendoALogin = false;
 
 export function fijarCsrfAdmin(token: string | null): void {
   csrfToken = token;
+}
+
+/**
+ * La sesión caducó o fue revocada. Se vuelve al login una sola vez, aunque
+ * varias peticiones reciban 401 a la vez.
+ */
+function redirigirAlLogin(): void {
+  if (redirigiendoALogin) return;
+  redirigiendoALogin = true;
+  window.location.assign('/admin/login');
 }
 
 export class ErrorApiAdmin extends Error {
@@ -23,19 +34,48 @@ export class ErrorApiAdmin extends Error {
 
 type CuerpoError = { message?: string | string[] } | null;
 
+const ESPERA_REINTENTO_401_MS = 400;
+
+/** Espera `ms`, pero se corta al instante si la petición se cancela. */
+function esperar(ms: number, signal?: AbortSignal | null): Promise<void> {
+  return new Promise((resolver) => {
+    const temporizador = window.setTimeout(resolver, ms);
+    signal?.addEventListener(
+      'abort',
+      () => {
+        window.clearTimeout(temporizador);
+        resolver();
+      },
+      { once: true },
+    );
+  });
+}
+
 async function solicitar<T>(endpoint: string, init: RequestInit = {}): Promise<T> {
   const metodo = (init.method ?? 'GET').toUpperCase();
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
   if (metodo !== 'GET' && csrfToken) headers.set('X-CSRF-Token', csrfToken);
 
-  const response = await fetch(`${API_URL}${endpoint}`, {
-    ...init,
-    headers,
-    credentials: 'include',
-  });
+  const enviar = () =>
+    fetch(`${API_URL}${endpoint}`, {
+      ...init,
+      headers,
+      credentials: 'include',
+    });
+
+  let response = await enviar();
+
+  // Un 401 aislado en una lectura puede deberse a una carrera con otra petición
+  // que acaba de renovar la cookie. Se reintenta una vez antes de dar la
+  // sesión por perdida; las escrituras no se repiten.
+  if (response.status === 401 && metodo === 'GET' && !init.signal?.aborted) {
+    await esperar(ESPERA_REINTENTO_401_MS, init.signal);
+    if (!init.signal?.aborted) response = await enviar();
+  }
 
   if (!response.ok) {
+    if (response.status === 401) redirigirAlLogin();
     const cuerpo = (await response.json().catch(() => null)) as CuerpoError;
     const mensaje = Array.isArray(cuerpo?.message) ? cuerpo.message[0] : cuerpo?.message;
     throw new ErrorApiAdmin(response.status, mensaje ?? `Error del servicio (${response.status})`);
@@ -95,7 +135,7 @@ export async function descargarBlob(
     headers: { Accept: 'text/csv, application/pdf, application/octet-stream, */*' },
   });
   if (response.status === 401) {
-    window.location.assign('/admin/login');
+    redirigirAlLogin();
     return;
   }
   if (!response.ok) {

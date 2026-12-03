@@ -20,14 +20,16 @@
  * - `SESSION_IDLE_TIMEOUT_SECONDS`: caducidad por inactividad.
  * - `SESSION_ABSOLUTE_TIMEOUT_SECONDS`: caducidad máxima absoluta.
  * - `SESSION_ROTATION_INTERVAL_SECONDS`: intervalo de renovación del
- *   identificador de sesión.
+ *   identificador de sesión. Desactivado por defecto: la rotación periódica
+ *   no es segura con peticiones concurrentes (dos peticiones pueden rotar el
+ *   mismo token y la última invalida la cookie de la otra).
  */
 
 export const SESSION_COOKIE_NAME_POR_DEFECTO = 'fenix_session';
 export const SESSION_COOKIE_PATH_POR_DEFECTO = '/api';
 export const SESSION_IDLE_TIMEOUT_SEGUNDOS_POR_DEFECTO = 1_800;
 export const SESSION_ABSOLUTE_TIMEOUT_SEGUNDOS_POR_DEFECTO = 43_200;
-export const SESSION_ROTATION_INTERVAL_SEGUNDOS_POR_DEFECTO = 300;
+export const SESSION_ROTATION_INTERVAL_SEGUNDOS_POR_DEFECTO = 0;
 
 export const SESSION_IDLE_TIMEOUT_SEGUNDOS_MINIMO = 60;
 export const SESSION_IDLE_TIMEOUT_SEGUNDOS_MAXIMO = 86_400;

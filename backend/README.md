@@ -351,10 +351,10 @@ Si la cuenta tiene `google_sub = NULL` y alguien intenta iniciar sesión desde e
 Este bloque describe el trabajo **pendiente** de la Etapa 5. Todo lo listado
 está implementado y documentado en la sección siguiente.
 
-- [x] Sesión persistente de aplicación (cookie `HttpOnly`, `Secure`, `SameSite`), emisión y rotación del identificador de sesión.
+- [x] Sesión persistente de aplicación (cookie `HttpOnly`, `Secure`, `SameSite`), emisión, caducidad y revocación del identificador de sesión.
 - [x] Endpoint de cierre de sesión y guards de acceso al panel administrativo.
 - [x] Actualización de `ultimo_acceso` al establecer la sesión.
-- [x] Redirección al frontend tras el login y renovación del identificador de sesión.
+- [x] Redirección al frontend tras el login y comprobación de la sesión en cada petición.
 - [x] Sustitución de la respuesta intermedia `autorizado_sin_sesion` por la creación real de la sesión.
 - [ ] Aplicar la migración `public.sesiones_admin` en Supabase (requiere autorización).
 
@@ -390,13 +390,14 @@ Caducidades:
 | :--- | :--- | :--- |
 | Caducidad por inactividad | `SESSION_IDLE_TIMEOUT_SECONDS` | 1800 s (30 min) |
 | Caducidad máxima absoluta | `SESSION_ABSOLUTE_TIMEOUT_SECONDS` | 43200 s (12 h) |
-| Intervalo de renovación del identificador | `SESSION_ROTATION_INTERVAL_SECONDS` | 300 s |
+| Intervalo de renovación del identificador | `SESSION_ROTATION_INTERVAL_SECONDS` | 0 s (desactivada) |
 
-La renovación (rotación) del identificador se produce de forma transparente:
-el guard emite un identificador nuevo cuando el vigente envejece, y el
-anterior deja de ser válido de inmediato. El token anti-CSRF **no** cambia
-en la rotación, para no invalidar el valor que el frontend mantiene en
-memoria.
+La rotación periódica del identificador está **desactivada por defecto**.
+No es segura con peticiones concurrentes: dos peticiones podían rotar el
+mismo identificador y la última invalidaba la cookie de la otra, lo que
+producía `401` intermitentes al cargar o cambiar de pestaña. Cada inicio de
+sesión emite un identificador nuevo y la sesión caduca por inactividad o por
+tiempo máximo absoluto. El token anti-CSRF no cambia durante la sesión.
 
 La aplicación **nunca** reutiliza un identificador previo: cada
 autenticación crea una sesión nueva, lo que evita ataques de fijación de
@@ -610,7 +611,7 @@ SESSION_COOKIE_SAMESITE=lax
 # SESSION_COOKIE_SECURE=true      # false sólo en desarrollo local
 SESSION_IDLE_TIMEOUT_SECONDS=1800
 SESSION_ABSOLUTE_TIMEOUT_SECONDS=43200
-SESSION_ROTATION_INTERVAL_SECONDS=300
+SESSION_ROTATION_INTERVAL_SECONDS=0
 ```
 
 ## Endpoints

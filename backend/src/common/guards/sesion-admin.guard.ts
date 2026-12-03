@@ -7,14 +7,12 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
-import type { Response } from 'express';
 import { AutorizacionAdministradorService } from '../../modules/administradores/services/autorizacion-administrador.service.js';
 import { CookieSesionService } from '../../modules/auth/services/cookie-sesion.service.js';
 import {
   AlmacenSesionesNoDisponibleError,
   ErrorSesion,
   SesionAdminService,
-  type ContextoSesion,
 } from '../../modules/auth/services/sesion-admin.service.js';
 import type { PeticionConSesion } from '../types/peticion-sesion.js';
 
@@ -49,10 +47,10 @@ export class SesionAdminGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const http = context.switchToHttp();
     const request = http.getRequest<PeticionConSesion>();
-    const response = http.getResponse<Response>();
 
     const token = this.cookies.leerToken(request);
     if (!token) {
+      this.logger.warn('Sesión administrativa rechazada: sin_cookie');
       throw new UnauthorizedException(
         'No hay una sesión administrativa activa',
       );
@@ -81,10 +79,9 @@ export class SesionAdminGuard implements CanActivate {
       nombre: administrador.administrador.nombre,
     };
 
-    if (validacion.requiereRotacion) {
-      await this.rotarIdentificador(validacion.contexto, response);
-    }
-
+    // La rotación periódica está desactivada a propósito: no es segura con
+    // peticiones concurrentes. La sesión se renueva al iniciar sesión y
+    // caduca por inactividad o por tiempo máximo absoluto.
     return true;
   }
 
@@ -107,27 +104,6 @@ export class SesionAdminGuard implements CanActivate {
     }
   }
 
-  /**
-   * Renueva el identificador de sesión. Si la renovación falla, la petición
-   * continúa con el identificador vigente: la sesión sigue siendo válida y
-   * no se concede ni se deniega acceso por un fallo puntual de escritura.
-   */
-  private async rotarIdentificador(
-    contexto: ContextoSesion,
-    response: Response,
-  ): Promise<void> {
-    try {
-      const token = await this.sesiones.rotar(contexto);
-
-      this.cookies.establecer(response, token, contexto.expiraEn);
-    } catch (error) {
-      this.logger.warn(
-        'No se pudo renovar el identificador de sesión; se mantiene el vigente',
-        error instanceof Error ? error.message : String(error),
-      );
-    }
-  }
-
   private traducirError(error: unknown): Error {
     if (error instanceof AlmacenSesionesNoDisponibleError) {
       return new ServiceUnavailableException(
@@ -137,6 +113,8 @@ export class SesionAdminGuard implements CanActivate {
     }
 
     if (error instanceof ErrorSesion) {
+      // El motivo no viaja al navegador, pero ayuda a diagnosticar 401.
+      this.logger.warn(`Sesión administrativa rechazada: ${error.motivo}`);
       return new UnauthorizedException(error.message);
     }
 

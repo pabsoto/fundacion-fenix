@@ -106,6 +106,13 @@ export type MotivoRevocacionSesion = 'logout' | 'administrador_inactivo';
 
 const LONGITUD_TOKEN_BYTES = 32;
 
+/** Tiempo que una sesión leída de PostgreSQL se reutiliza sin volver a leerla. */
+const TTL_CACHE_SESION_MS = 10_000;
+/** Máximo de sesiones en memoria; al superarlo se descartan las vencidas. */
+const MAXIMO_SESIONES_EN_CACHE = 200;
+/** Como mucho, una escritura de `ultimaActividadEn` por este intervalo. */
+const INTERVALO_MAXIMO_ACTIVIDAD_MS = 60_000;
+
 /**
  * Servicio de sesiones administrativas.
  *
@@ -122,6 +129,17 @@ const LONGITUD_TOKEN_BYTES = 32;
  */
 @Injectable()
 export class SesionAdminService {
+  /**
+   * Caché breve de sesiones por resumen del token. Evita una lectura a
+   * PostgreSQL en cada petición del panel. La revocación la invalida de
+   * inmediato; el resto de cambios (caducidad) se evalúan siempre contra el
+   * reloj, no contra el caché.
+   */
+  private readonly cacheSesiones = new Map<
+    string,
+    { sesion: SesionAdmin; hasta: number }
+  >();
+
   constructor(
     @InjectRepository(SesionAdmin)
     private readonly repositorio: Repository<SesionAdmin>,
@@ -189,17 +207,23 @@ export class SesionAdminService {
     const configuracion = this.leerConfiguracion();
     const ahora = new Date();
 
-    let sesion: SesionAdmin | null;
-    try {
-      sesion = await this.repositorio.findOne({
-        where: { tokenHash: resumirToken(token) },
-      });
-    } catch (error) {
-      throw new AlmacenSesionesNoDisponibleError(error);
-    }
-
+    const tokenHash = resumirToken(token);
+    let sesion: SesionAdmin | null | undefined = this.leerDeCache(
+      tokenHash,
+      ahora,
+    );
     if (!sesion) {
-      throw new SesionDesconocidaError();
+      try {
+        sesion = await this.repositorio.findOne({ where: { tokenHash } });
+      } catch (error) {
+        throw new AlmacenSesionesNoDisponibleError(error);
+      }
+
+      if (!sesion) {
+        throw new SesionDesconocidaError();
+      }
+
+      this.guardarEnCache(tokenHash, sesion, ahora);
     }
 
     if (sesion.revocadaEn !== null) {
@@ -215,10 +239,20 @@ export class SesionAdminService {
       throw new SesionExpiradaError();
     }
 
-    try {
-      await this.repositorio.update(sesion.id, { ultimaActividadEn: ahora });
-    } catch (error) {
-      throw new AlmacenSesionesNoDisponibleError(error);
+    // La última actividad se escribe como mucho una vez por intervalo: la
+    // caducidad por inactividad (mínimo 60 s) sigue siendo precisa y se evita
+    // una escritura en PostgreSQL en cada petición del panel.
+    const umbralActividadMs = Math.min(
+      INTERVALO_MAXIMO_ACTIVIDAD_MS,
+      (configuracion.idleTimeoutSegundos * 1_000) / 4,
+    );
+    if (inactividadMs >= umbralActividadMs) {
+      try {
+        await this.repositorio.update(sesion.id, { ultimaActividadEn: ahora });
+      } catch (error) {
+        throw new AlmacenSesionesNoDisponibleError(error);
+      }
+      sesion.ultimaActividadEn = ahora;
     }
 
     const requiereRotacion =
@@ -234,7 +268,7 @@ export class SesionAdminService {
         csrfToken: sesion.csrfToken,
         creadaEn: sesion.creadaEn,
         tokenEmitidoEn: sesion.tokenEmitidoEn,
-        ultimaActividadEn: ahora,
+        ultimaActividadEn: sesion.ultimaActividadEn,
         expiraEn: sesion.expiraEn,
       },
     };
@@ -244,11 +278,16 @@ export class SesionAdminService {
    * Rota el identificador de la sesión: el anterior deja de ser válido y se
    * emite uno nuevo. El token CSRF no cambia, para no invalidar el token que
    * el frontend mantiene en memoria.
+   *
+   * @deprecated El guard ya no la invoca: con peticiones concurrentes, dos
+   * rotaciones del mismo token invalidan la cookie de la otra. Se conserva
+   * para pruebas y para una futura implementación con ventana de gracia.
    */
   async rotar(contexto: ContextoSesion): Promise<string> {
     const token = generarToken();
     const ahora = new Date();
 
+    this.olvidarSesion(contexto.id);
     try {
       const resultado = await this.repositorio.update(contexto.id, {
         tokenHash: resumirToken(token),
@@ -278,6 +317,7 @@ export class SesionAdminService {
     contexto: ContextoSesion,
     motivo: MotivoRevocacionSesion,
   ): Promise<void> {
+    this.olvidarSesion(contexto.id);
     try {
       await this.repositorio.update(contexto.id, {
         revocadaEn: new Date(),
@@ -285,6 +325,41 @@ export class SesionAdminService {
       });
     } catch (error) {
       throw new AlmacenSesionesNoDisponibleError(error);
+    }
+  }
+
+  private leerDeCache(tokenHash: string, ahora: Date): SesionAdmin | undefined {
+    const entrada = this.cacheSesiones.get(tokenHash);
+    if (!entrada) return undefined;
+    if (entrada.hasta <= ahora.getTime()) {
+      this.cacheSesiones.delete(tokenHash);
+      return undefined;
+    }
+    return entrada.sesion;
+  }
+
+  private guardarEnCache(
+    tokenHash: string,
+    sesion: SesionAdmin,
+    ahora: Date,
+  ): void {
+    if (this.cacheSesiones.size >= MAXIMO_SESIONES_EN_CACHE) {
+      for (const [clave, entrada] of this.cacheSesiones) {
+        if (entrada.hasta <= ahora.getTime()) this.cacheSesiones.delete(clave);
+      }
+      if (this.cacheSesiones.size >= MAXIMO_SESIONES_EN_CACHE) {
+        this.cacheSesiones.clear();
+      }
+    }
+    this.cacheSesiones.set(tokenHash, {
+      sesion,
+      hasta: ahora.getTime() + TTL_CACHE_SESION_MS,
+    });
+  }
+
+  private olvidarSesion(sesionId: string): void {
+    for (const [clave, entrada] of this.cacheSesiones) {
+      if (entrada.sesion.id === sesionId) this.cacheSesiones.delete(clave);
     }
   }
 

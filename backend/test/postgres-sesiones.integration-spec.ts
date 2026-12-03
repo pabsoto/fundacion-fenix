@@ -16,7 +16,7 @@ const CA_PRUEBAS = process.env.TEST_DATABASE_CA_CERT_PATH;
 
 const ADMINISTRADOR_ID = '11111111-1111-1111-1111-111111111111';
 
-const CONFIGURACION = {
+const CONFIGURACION: Record<string, string | undefined> = {
   AUTH_REDIRECT_URL: 'http://localhost:5173/admin',
   CORS_ALLOWED_ORIGINS: 'http://localhost:5173',
   NODE_ENV: 'test',
@@ -504,7 +504,7 @@ describe.skipIf(!URL_PRUEBAS)(
           `SELECT name FROM public.migrations ORDER BY id`,
         );
 
-        expect(historial.map((fila) => fila.name)).toContain(
+        expect(historial.map((fila: { name: string }) => fila.name)).toContain(
           'CrearTablaSesionesAdmin1730000000000',
         );
       });

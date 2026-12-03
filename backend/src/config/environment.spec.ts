@@ -171,7 +171,7 @@ describe('environment configuration', () => {
         SESSION_COOKIE_SAMESITE: 'lax',
         SESSION_IDLE_TIMEOUT_SECONDS: '1800',
         SESSION_ABSOLUTE_TIMEOUT_SECONDS: '43200',
-        SESSION_ROTATION_INTERVAL_SECONDS: '300',
+        SESSION_ROTATION_INTERVAL_SECONDS: '0',
       });
     });
 
