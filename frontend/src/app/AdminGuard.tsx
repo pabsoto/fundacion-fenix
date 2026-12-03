@@ -30,8 +30,12 @@ export function AdminGuard() {
 
     async function comprobarAcceso() {
       try {
-        const sesionActual = await consultarSesion(controller.signal);
-        await consultarEstadoAdministrativo(controller.signal);
+        // Ambas comprobaciones son independientes: se hacen en paralelo para
+        // no duplicar el tiempo de espera antes de mostrar el panel.
+        const [sesionActual] = await Promise.all([
+          consultarSesion(controller.signal),
+          consultarEstadoAdministrativo(controller.signal),
+        ]);
 
         if (!controller.signal.aborted) {
           fijarCsrfAdmin(sesionActual.csrfToken);

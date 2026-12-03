@@ -13,6 +13,7 @@ vi.mock('@/services/admin/campanas.service', () => ({
   subirFotosCampana: vi.fn(),
 }));
 vi.mock('@/services/admin/animales.service', () => ({
+  cargarFotosAnimal: vi.fn(async () => ({ fotoIngreso: null, fotoAdopcion: null })),
   listAnimales: vi.fn(),
   quitarFotoAnimal: vi.fn(),
   subirFotoAnimal: vi.fn(),
@@ -206,5 +207,16 @@ describe('filtros del panel en la URL', () => {
         expect.anything(),
       ),
     );
+  });
+
+  it('hace una sola petición al restaurar los filtros de la sesión', async () => {
+    vi.mocked(listCampanas).mockClear();
+    sessionStorage.setItem(CLAVE_FILTROS_CAMPANAS, 'anio=2025&mes=6');
+    montarCampanas('/admin/campanas');
+
+    expect(
+      await screen.findByText('Mostrando 1–10 de 23 jornadas · Junio 2025'),
+    ).toBeTruthy();
+    expect(vi.mocked(listCampanas)).toHaveBeenCalledTimes(1);
   });
 });

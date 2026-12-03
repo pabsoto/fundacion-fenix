@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 type ModoHistorial = 'push' | 'replace';
@@ -31,10 +31,12 @@ export function useFiltrosEnUrl<T>(
 ) {
   const [params, setParams] = useSearchParams();
   const filtros = leer(params);
+  const [listo, setListo] = useState(false);
   const leerRef = useRef(leer);
   const escribirRef = useRef(escribir);
   const yaPersistio = useRef(false);
   const yaRestaurado = useRef(false);
+  const restauracionPendiente = useRef(false);
 
   useEffect(() => {
     leerRef.current = leer;
@@ -52,10 +54,19 @@ export function useFiltrosEnUrl<T>(
       guardarSesion(clave, null);
       return;
     }
+    restauracionPendiente.current = true;
     setParams(restaurados, { replace: true });
   }, [clave, params, setParams]);
 
   useEffect(() => {
+    if (restauracionPendiente.current) {
+      // El layout effect pidió restaurar los filtros, pero este render todavía
+      // tiene la URL vacía. No se marca listo hasta que la restauración llegue
+      // al router: así la página lanza una sola petición, ya con los filtros.
+      if (params.toString() === '') return;
+      restauracionPendiente.current = false;
+    }
+
     const canon = escribirRef.current(leerRef.current(params)).toString();
     if (canon !== params.toString()) {
       setParams(new URLSearchParams(canon), { replace: true });
@@ -64,6 +75,7 @@ export function useFiltrosEnUrl<T>(
     if (canon) guardarSesion(clave, canon);
     else if (yaPersistio.current) guardarSesion(clave, null);
     yaPersistio.current = true;
+    setListo(true);
   }, [clave, params, setParams]);
 
   const aplicar = useCallback(
@@ -73,5 +85,5 @@ export function useFiltrosEnUrl<T>(
     [setParams],
   );
 
-  return { filtros, aplicar };
+  return { filtros, aplicar, listo };
 }

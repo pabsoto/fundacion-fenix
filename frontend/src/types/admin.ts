@@ -29,9 +29,15 @@ export type Animal = {
   fotoAdopcion: string | null;
   /** Solo lectura en la UI. Al registrar la adopción se envía la fecha de hoy. */
   fechaAdopcion: string | null;
+  /** Permiten pedir solo las fotos que existen al cargarlas de forma diferida. */
+  tieneFotoIngreso?: boolean;
+  tieneFotoAdopcion?: boolean;
 };
 
-export type AnimalEntrada = Omit<Animal, 'id'>;
+export type AnimalEntrada = Omit<
+  Animal,
+  'id' | 'tieneFotoIngreso' | 'tieneFotoAdopcion'
+>;
 
 export type ContadoresCampana = {
   perrosMachos: number;

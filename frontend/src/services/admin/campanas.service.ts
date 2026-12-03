@@ -1,3 +1,4 @@
+import { conCacheAdmin } from '@/lib/cache-admin';
 import { DEMO_SHOWCASE } from '@/lib/demo';
 import { validarImagenes } from '@/schemas/imagen';
 import { validarCampana, type CampanaFormulario } from '@/schemas/campana';
@@ -88,6 +89,17 @@ function cuerpoApi(entrada: CampanaEntrada) {
  * Una página de campañas. El backend filtra por año y mes, pagina y suma las
  * cifras de todo el filtro (`contadores`, `totales`).
  */
+function claveListaCampanas(consulta: ConsultaCampanas): string {
+  return [
+    'campanas',
+    consulta.pagina ?? 1,
+    consulta.limite ?? TAMANO_PAGINA_ADMIN,
+    consulta.anio ?? '',
+    consulta.mes ?? '',
+    consulta.q ?? '',
+  ].join(':');
+}
+
 export async function listCampanas(
   consulta: ConsultaCampanas = {},
   signal?: AbortSignal,
@@ -100,11 +112,14 @@ export async function listCampanas(
   if (consulta.anio !== undefined) parametros.set('anio', String(consulta.anio));
   if (consulta.mes !== undefined) parametros.set('mes', String(consulta.mes));
   if (consulta.q) parametros.set('q', consulta.q);
-  const pagina = await pedirJson<ApiPaginaCampanas>(
-    `/admin/campanas?${parametros.toString()}`,
-    signal,
-  );
-  return { ...pagina, items: pagina.items.map(desdeApi) };
+
+  return conCacheAdmin(claveListaCampanas(consulta), async () => {
+    const pagina = await pedirJson<ApiPaginaCampanas>(
+      `/admin/campanas?${parametros.toString()}`,
+      signal,
+    );
+    return { ...pagina, items: pagina.items.map(desdeApi) };
+  });
 }
 
 export async function getCampana(id: string): Promise<CampanaConTotales> {

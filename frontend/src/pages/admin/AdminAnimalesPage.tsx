@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { invalidarCacheAdmin } from '@/lib/cache-admin';
+import { DEMO_SHOWCASE } from '@/lib/demo';
 import { esPeticionCancelada, useBusquedaAdmin } from '@/hooks/useBusquedaAdmin';
 import { useFiltrosEnUrl } from '@/hooks/useFiltrosEnUrl';
 import {
@@ -12,10 +14,12 @@ import { useVistaMovil } from '@/hooks/useVistaMovil';
 import { cn } from '@/lib/cn';
 import { formatNumber } from '@/lib/format';
 import {
+  cargarFotosAnimal,
   listAnimales,
   quitarFotoAnimal,
   subirFotoAnimal,
 } from '@/services/admin/animales.service';
+import { ErrorApiAdmin } from '@/services/admin/cliente-admin';
 import {
   estaAdoptado,
   TAMANO_PAGINA_ADMIN,
@@ -264,13 +268,19 @@ export function AdminAnimalesPage() {
   const [intento, setIntento] = useState(0);
   const [datos, setDatos] = useState<Pagina<Animal> | null>(null);
   const [cambiando, setCambiando] = useState(false);
-  const { filtros, aplicar } = useFiltrosEnUrl(
+  const { filtros, aplicar, listo } = useFiltrosEnUrl(
     CLAVE_FILTROS_ANIMALES,
     leerFiltrosAnimales,
     escribirFiltrosAnimales,
   );
   const filtro = filtros.filtro;
   const pagina = filtros.pagina;
+  // `setSearchParams` cambia de identidad al cambiar la URL. Se guarda en un
+  // ref para que el efecto de carga no se repita solo por esa referencia.
+  const aplicarRef = useRef(aplicar);
+  useEffect(() => {
+    aplicarRef.current = aplicar;
+  });
   const [seleccionId, setSeleccionId] = useState<string | null>(null);
   const [modal, setModal] = useState<Animal | null | 'crear'>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -290,19 +300,21 @@ export function AdminAnimalesPage() {
   /** Animal que se debe seleccionar al terminar la próxima carga (el recién guardado). */
   const preferidoRef = useRef<string | undefined>(undefined);
 
-  // El backend filtra por estado, búsqueda y página; las fotos solo se piden de la página visible.
+  // El backend filtra por estado, búsqueda y página. Las fotos se cargan
+  // después: la lista aparece de inmediato y las imágenes llegan aparte.
   useEffect(() => {
+    if (!listo) return;
     const controlador = new AbortController();
     let vivo = true;
     listAnimales(
       { filtro, pagina, limite: TAMANO_PAGINA_ADMIN, q: consulta || undefined },
-      { signal: controlador.signal },
+      { signal: controlador.signal, conFotos: false },
     )
       .then((respuesta) => {
         if (!vivo) return;
         // Tras eliminar el último animal de una página, se retrocede a una que exista.
         if (pagina > Math.max(1, respuesta.totalPaginas)) {
-          aplicar({ filtro, q: consulta, pagina: 1 }, 'replace');
+          aplicarRef.current({ filtro, q: consulta, pagina: 1 }, 'replace');
           return;
         }
         setDatos((actual) => {
@@ -320,6 +332,8 @@ export function AdminAnimalesPage() {
       })
       .catch((error: unknown) => {
         if (!vivo || esPeticionCancelada(error)) return;
+        // El cliente ya redirige al login cuando la sesión no es válida.
+        if (error instanceof ErrorApiAdmin && error.status === 401) return;
         setCarga('error');
         setCambiando(false);
       });
@@ -327,7 +341,7 @@ export function AdminAnimalesPage() {
       vivo = false;
       controlador.abort();
     };
-  }, [intento, pagina, filtro, consulta, aplicar]);
+  }, [listo, intento, pagina, filtro, consulta]);
 
   useEffect(() => {
     if (!toast) return;
@@ -335,8 +349,63 @@ export function AdminAnimalesPage() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const visibles = datos?.items ?? [];
-  const seleccionado = visibles.find((animal) => animal.id === seleccionId) ?? null;
+  const visibles = datos?.items;
+  const seleccionado = visibles?.find((animal) => animal.id === seleccionId) ?? null;
+  const visiblesRef = useRef<Animal[]>([]);
+  useEffect(() => {
+    visiblesRef.current = visibles ?? [];
+  }, [visibles]);
+  // Solo cambia cuando cambian los animales o la existencia de sus fotos; las
+  // URLs que se van cargando no vuelven a disparar el efecto.
+  const firmaFotos = (visibles ?? [])
+    .map(
+      (animal) =>
+        `${animal.id}:${animal.tieneFotoIngreso === false ? 0 : 1}${animal.tieneFotoAdopcion === false ? 0 : 1}`,
+    )
+    .join(',');
+
+  // En escritorio solo hacen falta las fotos del animal con el detalle abierto;
+  // en móvil, las de las tarjetas visibles. Se piden en segundo plano.
+  useEffect(() => {
+    // En la demo el listado ya trae las fotos: no hace falta pedirlas aparte.
+    if (DEMO_SHOWCASE || !listo || firmaFotos === '') return;
+    const actuales = visiblesRef.current;
+    const ids = movil
+      ? actuales.map((animal) => animal.id)
+      : seleccionId
+        ? [seleccionId]
+        : [];
+    if (ids.length === 0) return;
+
+    let vivo = true;
+    void Promise.all(
+      ids.map(async (id) => {
+        try {
+          const animal = actuales.find((item) => item.id === id);
+          const fotos = await cargarFotosAnimal(id, {
+            fotoIngreso: animal?.tieneFotoIngreso,
+            fotoAdopcion: animal?.tieneFotoAdopcion,
+          });
+          if (!vivo) return;
+          setDatos((actual) =>
+            actual
+              ? {
+                  ...actual,
+                  items: actual.items.map((item) =>
+                    item.id === id ? { ...item, ...fotos } : item,
+                  ),
+                }
+              : actual,
+          );
+        } catch {
+          /* La ficha y la tabla siguen funcionando sin la foto. */
+        }
+      }),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [listo, movil, seleccionId, firmaFotos]);
 
   const [exportacionAbierta, setExportacionAbierta] = useState(false);
   const [nombreExportacion, setNombreExportacion] = useState('');
@@ -376,6 +445,7 @@ export function AdminAnimalesPage() {
   /** Vuelve a pedir la página actual. `preferido` queda seleccionado si sigue en ella. */
   function recargar(preferido?: string) {
     preferidoRef.current = preferido;
+    invalidarCacheAdmin('animales:');
     setIntento((valor) => valor + 1);
   }
 
@@ -600,7 +670,7 @@ export function AdminAnimalesPage() {
             <TablaSeleccion
               etiqueta={textos.todos}
               columnas={COLUMNAS}
-              filas={visibles}
+              filas={visibles ?? []}
               seleccionId={seleccionId}
               onSeleccionar={setSeleccionId}
             />

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { invalidarCacheAdmin } from '@/lib/cache-admin';
 import { esPeticionCancelada, useBusquedaAdmin } from '@/hooks/useBusquedaAdmin';
 import { useFiltrosEnUrl } from '@/hooks/useFiltrosEnUrl';
 import {
@@ -14,6 +15,7 @@ import { formatNumber } from '@/lib/format';
 import { PanelExportacion } from '@/components/admin/ui/PanelExportacion';
 import { nombreSugerido } from '@/lib/nombre-descarga';
 import { listCampanas, subirFotosCampana } from '@/services/admin/campanas.service';
+import { ErrorApiAdmin } from '@/services/admin/cliente-admin';
 import { descargarCampanas } from '@/services/admin/exportacion.service';
 import type { PeriodoCampanas } from '@/services/admin/cifras-campanas';
 import type { CampanaConTotales, ContadoresCampana, PaginaCampanas } from '@/types/admin';
@@ -283,13 +285,19 @@ export function AdminCampanasPage() {
   const [cierre, setCierre] = useState<{ campana: CampanaConTotales; accion: AccionCierre } | null>(null);
   const [fotoPendiente, setFotoPendiente] = useState<FotoPendiente | null>(null);
   const [reintentandoFoto, setReintentandoFoto] = useState(false);
-  const { filtros, aplicar } = useFiltrosEnUrl(
+  const { filtros, aplicar, listo } = useFiltrosEnUrl(
     CLAVE_FILTROS_CAMPANAS,
     leerFiltrosCampanas,
     escribirFiltrosCampanas,
   );
   const periodo: PeriodoCampanas = { anio: filtros.anio, mes: filtros.mes };
   const pagina = filtros.pagina;
+  // `setSearchParams` cambia de identidad al cambiar la URL. Se guarda en un
+  // ref para que el efecto de carga no se repita solo por esa referencia.
+  const aplicarRef = useRef(aplicar);
+  useEffect(() => {
+    aplicarRef.current = aplicar;
+  });
   const {
     texto: busqueda,
     setTexto: setBusqueda,
@@ -305,6 +313,9 @@ export function AdminCampanasPage() {
 
   // El backend filtra por periodo, búsqueda y página, y suma las cifras del filtro completo.
   useEffect(() => {
+    // Espera a que la URL esté restaurada y canonicalizada: así no se lanza
+    // una petición con los filtros vacíos que luego hay que repetir.
+    if (!listo) return;
     const controlador = new AbortController();
     let vivo = true;
     listCampanas(
@@ -321,7 +332,10 @@ export function AdminCampanasPage() {
         if (!vivo) return;
         // Tras eliminar la última campaña de una página, se retrocede a una que exista.
         if (pagina > Math.max(1, respuesta.totalPaginas)) {
-          aplicar({ anio: periodo.anio, mes: periodo.mes, q: consulta, pagina: 1 }, 'replace');
+          aplicarRef.current(
+            { anio: periodo.anio, mes: periodo.mes, q: consulta, pagina: 1 },
+            'replace',
+          );
           return;
         }
         setDatos((actual) => {
@@ -340,6 +354,8 @@ export function AdminCampanasPage() {
       })
       .catch((error: unknown) => {
         if (!vivo || esPeticionCancelada(error)) return;
+        // El cliente ya redirige al login cuando la sesión no es válida.
+        if (error instanceof ErrorApiAdmin && error.status === 401) return;
         setCarga('error');
         setCambiando(false);
       });
@@ -347,7 +363,7 @@ export function AdminCampanasPage() {
       vivo = false;
       controlador.abort();
     };
-  }, [intento, pagina, periodo.anio, periodo.mes, consulta, aplicar]);
+  }, [listo, intento, pagina, periodo.anio, periodo.mes, consulta]);
 
   function seleccionar(id: string | null) {
     setSeleccionId(id);
@@ -416,6 +432,7 @@ export function AdminCampanasPage() {
   /** Vuelve a pedir la página actual. `preferido` queda seleccionada si sigue en ella. */
   function recargar(preferido?: string) {
     preferidoRef.current = preferido;
+    invalidarCacheAdmin('campanas:');
     setIntento((valor) => valor + 1);
   }
 

@@ -13,6 +13,7 @@ vi.mock('@/services/admin/campanas.service', () => ({
   subirFotosCampana: vi.fn(),
 }));
 vi.mock('@/services/admin/animales.service', () => ({
+  cargarFotosAnimal: vi.fn(async () => ({ fotoIngreso: null, fotoAdopcion: null })),
   listAnimales: vi.fn(),
   quitarFotoAnimal: vi.fn(),
   subirFotoAnimal: vi.fn(),
