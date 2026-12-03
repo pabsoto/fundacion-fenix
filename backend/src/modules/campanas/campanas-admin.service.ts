@@ -113,34 +113,12 @@ export class CampanasAdminService {
     try {
       const filtrada = () => this.consultaFiltrada(consulta);
 
-      const [campanas, total] = await filtrada()
-        .orderBy('c.fecha', 'DESC', 'NULLS LAST')
-        .addOrderBy('c.creadoEn', 'DESC')
-        .addOrderBy('c.id', 'ASC')
-        .offset(desde)
-        .limit(limite)
-        .getManyAndCount();
-
-      const suma = await filtrada()
-        .select('COALESCE(SUM(c.perrosMachos), 0)', 'perrosMachos')
-        .addSelect('COALESCE(SUM(c.perrosHembras), 0)', 'perrosHembras')
-        .addSelect('COALESCE(SUM(c.gatosMachos), 0)', 'gatosMachos')
-        .addSelect('COALESCE(SUM(c.gatosHembras), 0)', 'gatosHembras')
-        .getRawOne<Record<keyof ContadoresCampanaDto, string | number>>();
-      const contadores: ContadoresCampanaDto = {
-        perrosMachos: Number(suma?.perrosMachos ?? 0),
-        perrosHembras: Number(suma?.perrosHembras ?? 0),
-        gatosMachos: Number(suma?.gatosMachos ?? 0),
-        gatosHembras: Number(suma?.gatosHembras ?? 0),
-      };
-
-      const aniosRaw = await this.repositorio
+      const aniosQb = this.repositorio
         .createQueryBuilder('c')
         .select('DISTINCT CAST(EXTRACT(YEAR FROM c.fecha) AS integer)', 'valor')
         .where('c.fecha IS NOT NULL')
         .andWhere('c.eliminadoEn IS NULL')
-        .orderBy('valor', 'DESC')
-        .getRawMany<{ valor: number | string }>();
+        .orderBy('valor', 'DESC');
 
       const mesesQb = this.repositorio
         .createQueryBuilder('c')
@@ -152,9 +130,35 @@ export class CampanasAdminService {
           anio: consulta.anio,
         });
       }
-      const mesesRaw = await mesesQb
-        .orderBy('valor', 'ASC')
-        .getRawMany<{ valor: number | string }>();
+      mesesQb.orderBy('valor', 'ASC');
+
+      // Las cuatro consultas son independientes: se ejecutan en paralelo para
+      // no sumar cuatro viajes secuenciales a PostgreSQL en cada carga.
+      const [paginaCampanas, suma, aniosRaw, mesesRaw] = await Promise.all([
+        filtrada()
+          .orderBy('c.fecha', 'DESC', 'NULLS LAST')
+          .addOrderBy('c.creadoEn', 'DESC')
+          .addOrderBy('c.id', 'ASC')
+          .offset(desde)
+          .limit(limite)
+          .getManyAndCount(),
+        filtrada()
+          .select('COALESCE(SUM(c.perrosMachos), 0)', 'perrosMachos')
+          .addSelect('COALESCE(SUM(c.perrosHembras), 0)', 'perrosHembras')
+          .addSelect('COALESCE(SUM(c.gatosMachos), 0)', 'gatosMachos')
+          .addSelect('COALESCE(SUM(c.gatosHembras), 0)', 'gatosHembras')
+          .getRawOne<Record<keyof ContadoresCampanaDto, string | number>>(),
+        aniosQb.getRawMany<{ valor: number | string }>(),
+        mesesQb.getRawMany<{ valor: number | string }>(),
+      ]);
+      const [campanas, total] = paginaCampanas;
+
+      const contadores: ContadoresCampanaDto = {
+        perrosMachos: Number(suma?.perrosMachos ?? 0),
+        perrosHembras: Number(suma?.perrosHembras ?? 0),
+        gatosMachos: Number(suma?.gatosMachos ?? 0),
+        gatosHembras: Number(suma?.gatosHembras ?? 0),
+      };
 
       return {
         items: await this.aDtos(campanas),
