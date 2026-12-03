@@ -113,7 +113,7 @@ describe.skipIf(!URL_PRUEBAS)(
         `SELECT tgname FROM pg_trigger
           WHERE tgname LIKE 'trg\\_%\\_auditoria' ORDER BY tgname`,
       );
-      expect(filas.map(({ tgname }) => tgname)).toEqual([
+      expect(filas.map(({ tgname }: { tgname: string }) => tgname)).toEqual([
         'trg_administradores_auditoria',
         'trg_historias_auditoria',
       ]);

@@ -1,3 +1,4 @@
+import { conCacheAdmin } from '@/lib/cache-admin';
 import { DEMO_SHOWCASE } from '@/lib/demo';
 import { validarImagen } from '@/schemas/imagen';
 import { validarAnimal, type AnimalFormulario } from '@/schemas/animal';
@@ -54,6 +55,36 @@ type OpcionesLista = {
   signal?: AbortSignal;
 };
 
+export type FotosAnimal = {
+  fotoIngreso: string | null;
+  fotoAdopcion: string | null;
+};
+
+/** Las URLs firmadas duran 5 minutos; se reutilizan durante 4. */
+const TTL_FOTOS_MS = 4 * 60 * 1_000;
+const fotosEnMemoria = new Map<string, { valor: FotosAnimal; expira: number }>();
+const cacheFotosActiva = import.meta.env.MODE !== 'test';
+
+function leerFotosDeCache(id: string): FotosAnimal | undefined {
+  if (!cacheFotosActiva) return undefined;
+  const entrada = fotosEnMemoria.get(id);
+  if (!entrada) return undefined;
+  if (entrada.expira <= Date.now()) {
+    fotosEnMemoria.delete(id);
+    return undefined;
+  }
+  return entrada.valor;
+}
+
+function guardarFotosEnCache(id: string, valor: FotosAnimal): void {
+  if (!cacheFotosActiva) return;
+  fotosEnMemoria.set(id, { valor, expira: Date.now() + TTL_FOTOS_MS });
+}
+
+function invalidarFotosDeCache(id: string): void {
+  fotosEnMemoria.delete(id);
+}
+
 function fechaHoy(): string {
   const ahora = new Date();
   const mes = String(ahora.getMonth() + 1).padStart(2, '0');
@@ -94,6 +125,8 @@ async function desdeApi(animal: ApiAnimal, conFotos: boolean): Promise<Animal> {
     direccionAdoptante: animal.direccionAdoptante,
     fotoAdopcion,
     fechaAdopcion: soloFecha(animal.fechaAdopcion),
+    tieneFotoIngreso: animal.tieneFotoAnimal,
+    tieneFotoAdopcion: animal.tieneFotoEntrega,
   };
 }
 
@@ -118,32 +151,76 @@ function cuerpoApi(entrada: AnimalEntrada) {
   };
 }
 
+function claveListaAnimales(
+  { filtro = 'todos', pagina = 1, limite = TAMANO_PAGINA_ADMIN, q }: ConsultaAnimales,
+  conFotos: boolean,
+): string {
+  return ['animales', filtro, pagina, limite, q ?? '', conFotos ? 'fotos' : 'sin-fotos'].join(':');
+}
+
 /**
  * Una página de animales. El backend filtra por estado de adopción y pagina;
  * las fotos solo se piden de los animales de la página.
  */
 export async function listAnimales(
-  { filtro = 'todos', pagina = 1, limite = TAMANO_PAGINA_ADMIN, q }: ConsultaAnimales = {},
+  consulta: ConsultaAnimales = {},
   { conFotos = true, signal }: OpcionesLista = {},
 ): Promise<Pagina<Animal>> {
+  const { filtro = 'todos', pagina = 1, limite = TAMANO_PAGINA_ADMIN, q } = consulta;
   if (DEMO_SHOWCASE) return listAnimalesDemo({ filtro, pagina, limite, q });
   const parametros = new URLSearchParams({ pagina: String(pagina), limite: String(limite) });
   if (filtro === 'adoptados') parametros.set('adoptado', 'true');
   if (filtro === 'en-la-fundacion') parametros.set('adoptado', 'false');
   if (q) parametros.set('q', q);
-  const respuesta = await pedirJson<Pagina<ApiAnimal>>(
-    `/admin/animales?${parametros.toString()}`,
-    signal,
-  );
-  return {
-    ...respuesta,
-    items: await Promise.all(respuesta.items.map((animal) => desdeApi(animal, conFotos))),
-  };
+
+  return conCacheAdmin(claveListaAnimales(consulta, conFotos), async () => {
+    const respuesta = await pedirJson<Pagina<ApiAnimal>>(
+      `/admin/animales?${parametros.toString()}`,
+      signal,
+    );
+    return {
+      ...respuesta,
+      items: await Promise.all(respuesta.items.map((animal) => desdeApi(animal, conFotos))),
+    };
+  });
+}
+
+/**
+ * Pide las dos fotos de un animal. Se usa solo para el animal seleccionado en
+ * escritorio y para las tarjetas visibles en móvil; nunca bloquea el listado.
+ */
+export async function cargarFotosAnimal(
+  id: string,
+  {
+    fotoIngreso: existeIngreso,
+    fotoAdopcion: existeAdopcion,
+  }: { fotoIngreso?: boolean; fotoAdopcion?: boolean } = {},
+): Promise<FotosAnimal> {
+  if (DEMO_SHOWCASE) {
+    const animal = await getAnimalDemo(id);
+    return { fotoIngreso: animal.fotoIngreso, fotoAdopcion: animal.fotoAdopcion };
+  }
+
+  const guardadas = leerFotosDeCache(id);
+  if (guardadas) return guardadas;
+
+  const [fotoIngreso, fotoAdopcion] = await Promise.all([
+    existeIngreso === false ? null : urlFoto(id, 'animal'),
+    existeAdopcion === false ? null : urlFoto(id, 'entrega'),
+  ]);
+  const valor = { fotoIngreso, fotoAdopcion };
+  guardarFotosEnCache(id, valor);
+  return valor;
 }
 
 export async function getAnimal(id: string): Promise<Animal> {
   if (DEMO_SHOWCASE) return getAnimalDemo(id);
-  return desdeApi(await pedirJson<ApiAnimal>(`/admin/animales/${id}`), true);
+  const animal = await desdeApi(await pedirJson<ApiAnimal>(`/admin/animales/${id}`), true);
+  guardarFotosEnCache(id, {
+    fotoIngreso: animal.fotoIngreso,
+    fotoAdopcion: animal.fotoAdopcion,
+  });
+  return animal;
 }
 
 /** Las fotos van después, por `subirFotoAnimal`. */
@@ -157,13 +234,20 @@ export async function createAnimal(entrada: AnimalEntrada): Promise<Animal> {
 export async function updateAnimal(id: string, entrada: AnimalEntrada): Promise<Animal> {
   if (DEMO_SHOWCASE) return updateAnimalDemo(id, entrada);
   const actualizado = await enviarJson<ApiAnimal>('PUT', `/admin/animales/${id}`, cuerpoApi(entrada));
-  return desdeApi(actualizado, true);
+  invalidarFotosDeCache(id);
+  const animal = await desdeApi(actualizado, true);
+  guardarFotosEnCache(id, {
+    fotoIngreso: animal.fotoIngreso,
+    fotoAdopcion: animal.fotoAdopcion,
+  });
+  return animal;
 }
 
 /** Borrado lógico: el animal deja de aparecer, pero el registro se conserva. */
 export async function deleteAnimal(id: string): Promise<void> {
   if (DEMO_SHOWCASE) return deleteAnimalDemo(id);
   await borrar(`/admin/animales/${id}`);
+  invalidarFotosDeCache(id);
 }
 
 /** JPG, PNG o WebP, 5 MB. La de tipo `entrega` exige un animal adoptado. */
@@ -176,6 +260,7 @@ export async function subirFotoAnimal(
   const error = validarImagen(archivo);
   if (error) throw new Error(error);
   await enviarArchivo(`/admin/animales/${id}/fotos/${tipo}`, archivo);
+  invalidarFotosDeCache(id);
   return getAnimal(id);
 }
 
@@ -183,6 +268,7 @@ export async function subirFotoAnimal(
 export async function quitarFotoAnimal(id: string, tipo: TipoFotoAnimal): Promise<Animal> {
   if (DEMO_SHOWCASE) return quitarFotoAnimalDemo(id, tipo);
   await borrar(`/admin/animales/${id}/fotos/${tipo}`);
+  invalidarFotosDeCache(id);
   return getAnimal(id);
 }
 

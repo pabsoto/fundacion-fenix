@@ -70,7 +70,10 @@ function crearQb(resultados: {
   meses?: number[];
 }) {
   const llamadas: { metodo: string; args: unknown[] }[] = [];
-  let esMeses = false;
+  // El servicio crea varios query builders. Este falso los representa con una
+  // cola: cada `select` de año o mes encola el resultado que devolverá el
+  // siguiente `getRawMany`.
+  const selects: ('anios' | 'meses')[] = [];
   const qb: Record<string, unknown> = {};
   for (const metodo of [
     'select',
@@ -84,23 +87,22 @@ function crearQb(resultados: {
   ]) {
     qb[metodo] = vi.fn((...args: unknown[]) => {
       llamadas.push({ metodo, args });
-      if (
-        metodo === 'select' &&
-        typeof args[0] === 'string' &&
-        args[0].includes('MONTH')
-      ) {
-        esMeses = true;
+      if (metodo === 'select' && typeof args[0] === 'string') {
+        if (args[0].includes('YEAR')) selects.push('anios');
+        else if (args[0].includes('MONTH')) selects.push('meses');
       }
       return qb;
     });
   }
   qb.getManyAndCount = vi.fn(async () => resultados.paginaCampanas ?? [[], 0]);
   qb.getRawOne = vi.fn(async () => resultados.suma);
-  qb.getRawMany = vi.fn(async () =>
-    (esMeses ? (resultados.meses ?? []) : (resultados.anios ?? [])).map(
-      (valor) => ({ valor }),
-    ),
-  );
+  qb.getRawMany = vi.fn(async () => {
+    const tipo = selects.shift() ?? 'anios';
+    return (tipo === 'meses'
+      ? (resultados.meses ?? [])
+      : (resultados.anios ?? [])
+    ).map((valor) => ({ valor }));
+  });
   return { qb, llamadas };
 }
 

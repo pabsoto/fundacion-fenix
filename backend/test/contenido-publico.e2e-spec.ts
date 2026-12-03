@@ -24,7 +24,7 @@ describe('API pública de contenido (e2e)', () => {
     find: vi.fn(async (opciones: FindManyOptions<ContenidoInstitucional>) => {
       if (falloPostgres) throw new Error('host secreto de PostgreSQL');
       return contenidos
-        .filter((item) => item.visible === opciones.where?.['visible'])
+        .filter((item) => item.visible === (opciones.where as Record<string, unknown> | undefined)?.['visible'])
         .sort(
           (a, b) =>
             (a.orden ?? 0) - (b.orden ?? 0) ||
@@ -37,7 +37,7 @@ describe('API pública de contenido (e2e)', () => {
     find: vi.fn(async (opciones: FindManyOptions<DatoDonacion>) => {
       if (falloPostgres) throw new Error('host secreto de PostgreSQL');
       return donaciones
-        .filter((item) => item.activo === opciones.where?.['activo'])
+        .filter((item) => item.activo === (opciones.where as Record<string, unknown> | undefined)?.['activo'])
         .slice(0, opciones.take);
     }),
   };
@@ -46,7 +46,7 @@ describe('API pública de contenido (e2e)', () => {
     find: vi.fn(async (opciones: FindManyOptions<CanalContacto>) => {
       if (falloPostgres) throw new Error('host secreto de PostgreSQL');
       return contactos
-        .filter((item) => item.activo === opciones.where?.['activo'])
+        .filter((item) => item.activo === (opciones.where as Record<string, unknown> | undefined)?.['activo'])
         .sort(
           (a, b) =>
             (a.orden ?? 0) - (b.orden ?? 0) ||

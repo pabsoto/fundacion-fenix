@@ -7,6 +7,7 @@ import { BotonPildora } from '@/components/admin/ui/BotonPildora';
 import { useAdminSesion } from '@/app/admin-sesion';
 import { useVistaMovil } from '@/hooks/useVistaMovil';
 import { cn } from '@/lib/cn';
+import { precargarPestanaAdmin } from '@/lib/precarga-admin';
 import { AuthApiError, cerrarSesion } from '@/services/auth.service';
 
 const PESTANAS_BARRA = [
@@ -75,6 +76,8 @@ function Pestanas({ onNavegar }: { onNavegar?: () => void }) {
           to={pestana.to}
           end={pestana.end}
           onClick={onNavegar}
+          onMouseEnter={() => precargarPestanaAdmin(pestana.to)}
+          onFocus={() => precargarPestanaAdmin(pestana.to)}
           className={({ isActive }) =>
             cn(
               'rounded-pill t-nav text-negro inline-flex items-center px-(--spacing-tab-x-admin) py-(--spacing-tab-y-admin)',

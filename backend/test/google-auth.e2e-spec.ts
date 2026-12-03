@@ -13,6 +13,13 @@ import { VerificadorIdTokenGoogleService } from '../src/modules/auth/oauth/googl
 import { Administrador } from '../src/modules/administradores/entities/administrador.entity.js';
 import { SesionAdmin } from '../src/modules/auth/entities/sesion-admin.entity.js';
 
+/** `set-cookie` llega como arreglo; supertest lo tipa como cadena. */
+function cookiesDe(respuesta: { headers: Record<string, unknown> }): string[] {
+  const valor = respuesta.headers['set-cookie'];
+  if (Array.isArray(valor)) return valor as string[];
+  return typeof valor === 'string' ? [valor] : [];
+}
+
 describe('autenticación administrativa con Google (e2e)', () => {
   let app: INestApplication<App>;
   let construirUrlAutorizacion: ReturnType<typeof vi.fn>;
@@ -115,7 +122,7 @@ describe('autenticación administrativa con Google (e2e)', () => {
       .get('/api/auth/google')
       .expect(302);
 
-    const cookie = (inicio.headers['set-cookie'] ?? [])[0]?.split(';')[0] ?? '';
+    const cookie = cookiesDe(inicio)[0]?.split(';')[0] ?? '';
     const state = new URL(inicio.headers.location as string).searchParams.get(
       'state',
     );
@@ -128,7 +135,7 @@ describe('autenticación administrativa con Google (e2e)', () => {
 
     expect(respuesta.headers.location).toBe('http://localhost:5173/admin');
 
-    const cabeceraSesion = (respuesta.headers['set-cookie'] ?? []).find((c) =>
+    const cabeceraSesion = cookiesDe(respuesta).find((c) =>
       c.startsWith('fenix_session='),
     );
     expect(cabeceraSesion).toBeDefined();

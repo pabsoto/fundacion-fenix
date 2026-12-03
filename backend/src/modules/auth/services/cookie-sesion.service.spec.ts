@@ -5,7 +5,7 @@ import type { Request, Response } from 'express';
 import { CookieSesionService } from './cookie-sesion.service.js';
 import { generarToken, resumirToken } from './sesion-admin.service.js';
 
-const CONFIGURACION = {
+const CONFIGURACION: Record<string, string | undefined> = {
   AUTH_REDIRECT_URL: 'http://localhost:5173/admin',
   CORS_ALLOWED_ORIGINS: 'http://localhost:5173',
   NODE_ENV: 'test',
@@ -139,9 +139,9 @@ describe('CookieSesionService', () => {
     const servicio = crearServicio();
 
     expect(
-      servicio.leerToken({ cookies: { fenix_session: 'token' } } as Request),
+      servicio.leerToken({ cookies: { fenix_session: 'token' } } as unknown as Request),
     ).toBe('token');
-    expect(servicio.leerToken({ cookies: {} } as Request)).toBeUndefined();
+    expect(servicio.leerToken({ cookies: {} } as unknown as Request)).toBeUndefined();
   });
 });
 

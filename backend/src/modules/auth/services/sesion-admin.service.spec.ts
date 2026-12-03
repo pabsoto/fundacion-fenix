@@ -15,7 +15,7 @@ import {
 
 const ADMINISTRADOR_ID = '11111111-1111-1111-1111-111111111111';
 
-const CONFIGURACION = {
+const CONFIGURACION: Record<string, string | undefined> = {
   AUTH_REDIRECT_URL: 'http://localhost:5173/admin',
   CORS_ALLOWED_ORIGINS: 'http://localhost:5173',
   NODE_ENV: 'test',
@@ -39,7 +39,7 @@ class RepositorioFalso {
   errorEnUpdate: Error | null = null;
 
   create(entidad: Partial<SesionAdmin>): SesionAdmin {
-    const base: SesionAdmin = {
+    const base = {
       id: randomUUID(),
       administradorId: '',
       tokenHash: '',
@@ -50,7 +50,7 @@ class RepositorioFalso {
       expiraEn: new Date(),
       revocadaEn: null,
       motivoRevocacion: null,
-    };
+    } as SesionAdmin;
 
     return Object.assign(base, entidad);
   }
@@ -240,11 +240,46 @@ describe('SesionAdminService', () => {
 
     it('falla de forma segura cuando no se puede actualizar la actividad', async () => {
       const emitida = await servicio.crear(ADMINISTRADOR_ID);
+      const almacenada = [...repositorio.sesiones.values()][0];
+      almacenada.ultimaActividadEn = new Date(Date.now() - 120 * 1_000);
       repositorio.errorEnUpdate = new Error('conexión rechazada');
 
       await expect(servicio.validar(emitida.token)).rejects.toBeInstanceOf(
         AlmacenSesionesNoDisponibleError,
       );
+    });
+
+    it('no escribe la actividad en cada petición, sólo pasado el intervalo', async () => {
+      const emitida = await servicio.crear(ADMINISTRADOR_ID);
+      const actualizar = vi.spyOn(repositorio, 'update');
+
+      await servicio.validar(emitida.token);
+      await servicio.validar(emitida.token);
+      expect(actualizar).not.toHaveBeenCalled();
+
+      const almacenada = [...repositorio.sesiones.values()][0];
+      almacenada.ultimaActividadEn = new Date(Date.now() - 120 * 1_000);
+      const otroServicio = new SesionAdminService(
+        repositorio as unknown as Repository<SesionAdmin>,
+        new ConfigService(CONFIGURACION),
+      );
+      await otroServicio.validar(emitida.token);
+      expect(actualizar).toHaveBeenCalledTimes(1);
+    });
+
+    it('reutiliza la sesión leída y la olvida al revocarla', async () => {
+      const emitida = await servicio.crear(ADMINISTRADOR_ID);
+      const buscar = vi.spyOn(repositorio, 'findOne');
+
+      await servicio.validar(emitida.token);
+      await servicio.validar(emitida.token);
+      expect(buscar).toHaveBeenCalledTimes(1);
+
+      await servicio.revocar(emitida.contexto, 'logout');
+      await expect(servicio.validar(emitida.token)).rejects.toBeInstanceOf(
+        SesionRevocadaError,
+      );
+      expect(buscar).toHaveBeenCalledTimes(2);
     });
 
     it('no filtra el token en los mensajes de error', async () => {
@@ -253,7 +288,12 @@ describe('SesionAdminService', () => {
 
       const error = await servicio
         .validar(emitida.token)
-        .catch((e: Error) => e);
+        .then(
+          () => {
+            throw new Error('validar debía fallar');
+          },
+          (e: Error) => e,
+        );
 
       expect(error.message).not.toContain(emitida.token);
       expect(JSON.stringify(error)).not.toContain(emitida.token);
@@ -300,6 +340,26 @@ describe('SesionAdminService', () => {
       const validacion = await servicioSinRotacion.validar(emitida.token);
 
       expect(validacion.requiereRotacion).toBe(false);
+    });
+
+    it('dos peticiones concurrentes no invalidan la cookie de la otra', async () => {
+      // Regresión del 401 intermitente: con la rotación desactivada, validar
+      // el mismo token desde dos peticiones simultáneas no lo invalida.
+      const servicioSinRotacion = crearServicio({
+        SESSION_ROTATION_INTERVAL_SECONDS: '0',
+      });
+      const emitida = await servicioSinRotacion.crear(ADMINISTRADOR_ID);
+
+      const [primera, segunda] = await Promise.all([
+        servicioSinRotacion.validar(emitida.token),
+        servicioSinRotacion.validar(emitida.token),
+      ]);
+
+      expect(primera.requiereRotacion).toBe(false);
+      expect(segunda.requiereRotacion).toBe(false);
+      await expect(
+        servicioSinRotacion.validar(emitida.token),
+      ).resolves.toBeDefined();
     });
   });
 

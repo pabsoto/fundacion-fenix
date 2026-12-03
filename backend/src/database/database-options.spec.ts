@@ -23,7 +23,7 @@ describe('database configuration', () => {
       manualInitialization: true,
       autoLoadEntities: false,
     });
-    expect(options.ssl).toMatchObject({ rejectUnauthorized: true });
+    expect((options as { ssl?: unknown }).ssl).toMatchObject({ rejectUnauthorized: true });
   });
 
   it('rejects URL parameters that pg would use to replace the TLS object', () => {

@@ -33,7 +33,10 @@ describe('SesionAdminGuard', () => {
     validar: ReturnType<typeof vi.fn>;
     rotar: ReturnType<typeof vi.fn>;
   };
-  let cookies: { leerToken: ReturnType<typeof vi.fn> };
+  let cookies: {
+    leerToken: ReturnType<typeof vi.fn>;
+    establecer: ReturnType<typeof vi.fn>;
+  };
   let autorizacion: { cargarParaSesion: ReturnType<typeof vi.fn> };
   let guard: SesionAdminGuard;
   let request: Record<string, unknown>;
@@ -150,7 +153,7 @@ describe('SesionAdminGuard', () => {
     );
   });
 
-  it('renueva el identificador cuando la sesión lo requiere', async () => {
+  it('no rota el identificador aunque la sesión lo indique', async () => {
     sesiones.validar.mockResolvedValue({
       contexto: CONTEXTO,
       requiereRotacion: true,
@@ -158,16 +161,8 @@ describe('SesionAdminGuard', () => {
 
     await expect(guard.canActivate(contexto())).resolves.toBe(true);
 
-    expect(sesiones.rotar).toHaveBeenCalledWith(CONTEXTO);
-  });
-
-  it('no deniega el acceso si la renovación del identificador falla', async () => {
-    sesiones.validar.mockResolvedValue({
-      contexto: CONTEXTO,
-      requiereRotacion: true,
-    });
-    sesiones.rotar.mockRejectedValue(new Error('conexión rechazada'));
-
-    await expect(guard.canActivate(contexto())).resolves.toBe(true);
+    // La rotación periódica no es segura con peticiones concurrentes:
+    // la cookie vigente debe seguir siendo válida y no se emite otra.
+    expect(sesiones.rotar).not.toHaveBeenCalled();
   });
 });

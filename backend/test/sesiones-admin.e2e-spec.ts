@@ -13,6 +13,13 @@ import { ClienteOAuthGoogleService } from '../src/modules/auth/oauth/google-oaut
 import { VerificadorIdTokenGoogleService } from '../src/modules/auth/oauth/google-token-verifier.service.js';
 import { SesionAdmin } from '../src/modules/auth/entities/sesion-admin.entity.js';
 
+/** `set-cookie` llega como arreglo; supertest lo tipa como cadena. */
+function cookiesDe(respuesta: { headers: Record<string, unknown> }): string[] {
+  const valor = respuesta.headers['set-cookie'];
+  if (Array.isArray(valor)) return valor as string[];
+  return typeof valor === 'string' ? [valor] : [];
+}
+
 const ADMINISTRADOR_ID = '11111111-1111-1111-1111-111111111111';
 const ADMINISTRADOR_EMAIL = 'administrador@fundacionfenix.org';
 const REDIRECCION_PERMITIDA = 'http://localhost:5173/admin';
@@ -214,7 +221,7 @@ describe('sesiones administrativas (e2e)', () => {
       .expect(302);
 
     const cookieTransaccion =
-      (inicio.headers['set-cookie'] ?? [])
+      cookiesDe(inicio)
         .find((c) => c.startsWith('fenix_oauth_tx'))
         ?.split(';')[0] ?? '';
     const state = new URL(inicio.headers.location as string).searchParams.get(
@@ -227,7 +234,7 @@ describe('sesiones administrativas (e2e)', () => {
       .set('Cookie', cookieTransaccion)
       .expect(302);
 
-    const cabecera = (respuesta.headers['set-cookie'] ?? []).find((c) =>
+    const cabecera = cookiesDe(respuesta).find((c) =>
       c.startsWith('fenix_session='),
     );
     const token = cabecera?.split(';')[0]?.split('=')[1] ?? '';
@@ -252,7 +259,7 @@ describe('sesiones administrativas (e2e)', () => {
         .expect(302);
 
       const cookieTransaccion =
-        (respuesta.headers['set-cookie'] ?? [])
+        cookiesDe(respuesta)
           .find((c) => c.startsWith('fenix_oauth_tx'))
           ?.split(';')[0] ?? '';
       const state = new URL(
@@ -267,7 +274,7 @@ describe('sesiones administrativas (e2e)', () => {
 
       expect(callback.headers.location).toBe(REDIRECCION_PERMITIDA);
 
-      const cabecera = (callback.headers['set-cookie'] ?? []).find((c) =>
+      const cabecera = cookiesDe(callback).find((c) =>
         c.startsWith('fenix_session='),
       );
       expect(cabecera).toBeDefined();
@@ -305,7 +312,7 @@ describe('sesiones administrativas (e2e)', () => {
         .expect(302);
 
       const cookieTransaccion =
-        (inicio.headers['set-cookie'] ?? [])
+        cookiesDe(inicio)
           .find((c) => c.startsWith('fenix_oauth_tx'))
           ?.split(';')[0] ?? '';
       const state = new URL(inicio.headers.location as string).searchParams.get(
@@ -334,7 +341,7 @@ describe('sesiones administrativas (e2e)', () => {
         .expect(302);
 
       const cookieTransaccion =
-        (inicio.headers['set-cookie'] ?? [])
+        cookiesDe(inicio)
           .find((c) => c.startsWith('fenix_oauth_tx'))
           ?.split(';')[0] ?? '';
       const state = new URL(inicio.headers.location as string).searchParams.get(
@@ -347,7 +354,7 @@ describe('sesiones administrativas (e2e)', () => {
         .set('Cookie', cookieTransaccion)
         .expect(503);
 
-      const cabeceras = callback.headers['set-cookie'] ?? [];
+      const cabeceras = cookiesDe(callback);
       expect(
         cabeceras.find((c) => c.startsWith('fenix_session=')),
       ).toBeUndefined();
@@ -486,7 +493,9 @@ describe('sesiones administrativas (e2e)', () => {
       almacen.falloEnLectura = null;
     });
 
-    it('renueva el identificador de sesión cuando corresponde', async () => {
+    it('no rota el identificador aunque el token sea antiguo y haya peticiones simultáneas', async () => {
+      // La rotación periódica se desactivó: con peticiones concurrentes, dos
+      // rotaciones del mismo token dejaban una cookie inválida y daban 401.
       const { token } = await iniciarSesion();
       const hash = createHash('sha256').update(token, 'utf8').digest('hex');
       const sesion = [...almacen.sesiones.values()].find(
@@ -498,28 +507,24 @@ describe('sesiones administrativas (e2e)', () => {
         almacen.sesiones.set(sesion.id, sesion);
       }
 
-      const respuesta = await request(app.getHttpServer())
-        .get('/api/auth/me')
-        .set('Cookie', `fenix_session=${token}`)
-        .expect(200);
-
-      const cabecera = (respuesta.headers['set-cookie'] ?? []).find((c) =>
-        c.startsWith('fenix_session='),
+      const respuestas = await Promise.all(
+        [1, 2, 3].map(() =>
+          request(app.getHttpServer())
+            .get('/api/auth/me')
+            .set('Cookie', `fenix_session=${token}`)
+            .expect(200),
+        ),
       );
-      expect(cabecera).toBeDefined();
 
-      const nuevoToken = cabecera?.split(';')[0]?.split('=')[1] ?? '';
-      expect(nuevoToken).not.toBe(token);
-      expect(nuevoToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      for (const respuesta of respuestas) {
+        expect(
+          cookiesDe(respuesta).find((c) => c.startsWith('fenix_session=')),
+        ).toBeUndefined();
+      }
 
       await request(app.getHttpServer())
         .get('/api/auth/me')
         .set('Cookie', `fenix_session=${token}`)
-        .expect(401);
-
-      await request(app.getHttpServer())
-        .get('/api/auth/me')
-        .set('Cookie', `fenix_session=${nuevoToken}`)
         .expect(200);
     });
   });
@@ -534,7 +539,7 @@ describe('sesiones administrativas (e2e)', () => {
         .set('X-CSRF-Token', csrfToken)
         .expect(204);
 
-      const cabecera = (respuesta.headers['set-cookie'] ?? []).find((c) =>
+      const cabecera = cookiesDe(respuesta).find((c) =>
         c.startsWith('fenix_session='),
       );
       expect(cabecera).toBeDefined();
