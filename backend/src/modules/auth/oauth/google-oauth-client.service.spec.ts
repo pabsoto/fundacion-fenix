@@ -113,7 +113,9 @@ describe('ClienteOAuthGoogleService', () => {
   it('traduce un error de autorización de Google', async () => {
     const { AuthorizationResponseError } = await import('openid-client');
     dobles.canjear.mockRejectedValue(
-      new AuthorizationResponseError('access_denied', 'El usuario canceló'),
+      new AuthorizationResponseError('El usuario canceló', {
+        cause: new URLSearchParams({ error: 'access_denied' }),
+      }),
     );
 
     await expect(
