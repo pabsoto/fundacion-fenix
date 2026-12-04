@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import '@/i18n'
+import i18n from '@/i18n'
 import { PanelHistorias } from '@/components/admin/PanelHistorias'
 import {
   actualizarHistoria,
@@ -362,6 +362,18 @@ describe('PanelHistorias', () => {
     } finally {
       window.matchMedia = original
     }
+  })
+
+  it('abre la foto de la vista previa en el mismo visor de la landing', async () => {
+    await i18n.changeLanguage('es')
+    render(<PanelHistorias />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Ampliar foto 1 de 1' }))
+    const dialogo = await screen.findByRole('dialog')
+    expect(dialogo.className).toContain('galeria-visor')
+    expect(within(dialogo).getByText('1 de 1')).toBeTruthy()
+    expect(within(dialogo).getByRole('img', { name: 'Foto' })).toBeTruthy()
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Cerrar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
   it('reintenta la foto sin volver a guardar la historia', async () => {

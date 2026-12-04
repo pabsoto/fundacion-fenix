@@ -12,7 +12,7 @@ export type Campaign = {
   males: number;
   females: number;
   photos: string[];
-  /** Textos de la API. La landing no los renderiza. */
+  /** Textos de la API. El título va junto al lugar y la descripción, bajo las cifras y las fotos. */
   tituloEs?: string | null;
   tituloEn?: string | null;
   descripcionEs?: string | null;

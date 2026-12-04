@@ -42,7 +42,7 @@ export function StatsStrip() {
   if (stats.length === 0) return null;
 
   return (
-    <section className="bg-crema pb-10 lg:pb-16">
+    <section className="bg-crema pb-2 lg:pb-4">
       <div className="mx-auto w-full max-w-[1264px] px-4 lg:px-8">
         <Card radius="panel" className="px-5 py-6 max-lg:rounded-3xl lg:px-10 lg:py-8">
           {DEMO_SHOWCASE && (

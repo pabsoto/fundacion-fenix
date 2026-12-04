@@ -14,6 +14,7 @@ import {
 import { BotonPildora } from '@/components/admin/ui/BotonPildora'
 import { ConfirmarEliminarModal } from '@/components/admin/ui/ConfirmarEliminarModal'
 import { MarcaEstado } from '@/components/admin/ui/MarcaEstado'
+import { etiquetaDeAmpliacion, FotoMarco, FotosConVisor } from '@/components/admin/ui/FotoMarco'
 import { PanelDetalle, type FilaDetalle } from '@/components/admin/ui/PanelDetalle'
 import { Paginacion } from '@/components/admin/ui/Paginacion'
 import { SearchInput } from '@/components/admin/ui/SearchInput'
@@ -344,12 +345,34 @@ export function PanelHistorias() {
         </p>
       ) : null}
 
-      {carga === 'cargando' ? (
+      {carga === 'cargando' && movil ? (
         <div className="flex flex-col gap-3" aria-busy="true">
           <p className="sr-only">{textosAdmin.supuestos.cargando}</p>
-          <div className="rounded-card bg-crema-tono h-(--size-control-admin) animate-pulse" />
-          <div className="rounded-admin bg-crema-tono h-16 animate-pulse" />
-          <div className="rounded-admin bg-crema-tono h-16 animate-pulse" />
+          <div className="h-(--size-control-admin) animate-pulse rounded-card bg-crema-tono" />
+          <div className="h-24 animate-pulse rounded-admin bg-crema-tono" />
+          <div className="h-24 animate-pulse rounded-admin bg-crema-tono" />
+        </div>
+      ) : null}
+
+      {carga === 'cargando' && !movil ? (
+        <div className="@container/lienzo min-w-0">
+          <Card
+            radius="admin"
+            elevated="panel"
+            className="flex min-h-(--size-panel-vacio-admin) min-w-0 flex-col lienzo-fila:flex-row"
+            aria-busy="true"
+          >
+            <p className="sr-only">{textosAdmin.supuestos.cargando}</p>
+            <div className="flex min-w-0 flex-1 flex-col gap-3 px-3 py-4">
+              <div className="h-(--size-control-admin) animate-pulse rounded-btn bg-crema-tono" />
+              <div className="h-fila-admin animate-pulse rounded-btn bg-crema-tono" />
+              <div className="h-fila-admin animate-pulse rounded-btn bg-crema-tono" />
+              <div className="h-fila-admin animate-pulse rounded-btn bg-crema-tono" />
+            </div>
+            <div className="w-full shrink-0 border-t border-linea p-7 lienzo-fila:w-(--spacing-panel-detalle) lienzo-fila:border-t-0 lienzo-fila:border-l">
+              <div className="h-foto-detalle animate-pulse rounded-btn bg-crema-tono" />
+            </div>
+          </Card>
         </div>
       ) : null}
 
@@ -984,23 +1007,22 @@ function FotoHistoria({
   etiqueta: string
   apagada: boolean
 }) {
-  const [rota, setRota] = useState(false)
-  const visible = Boolean(src) && !rota
+  const fotos = src ? [{ src, alt: etiqueta }] : []
 
   return (
-    <span className="bg-crema-tono relative h-foto-detalle min-w-0 overflow-hidden rounded-btn">
-      {visible ? (
-        <img
-          src={src ?? undefined}
-          alt={etiqueta}
-          className={cn('absolute inset-0 size-full object-contain', apagada && 'opacity-60')}
-          onError={() => setRota(true)}
+    <FotosConVisor fotos={fotos}>
+      {(abrir) => (
+        <FotoMarco
+          src={src}
+          etiqueta={etiqueta}
+          encajar
+          imagenClassName={apagada ? 'opacity-60' : undefined}
+          className="flex-none"
+          onAmpliar={src ? () => abrir(0) : undefined}
+          etiquetaAmpliar={src ? etiquetaDeAmpliacion(0, 1) : undefined}
         />
-      ) : null}
-      <span className="t-foto text-negro absolute bottom-2 left-2 rounded-pill bg-blanco px-2.5 py-1">
-        {etiqueta}
-      </span>
-    </span>
+      )}
+    </FotosConVisor>
   )
 }
 

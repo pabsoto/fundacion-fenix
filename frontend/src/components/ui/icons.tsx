@@ -1,3 +1,10 @@
+import { DoodleIcon } from './DoodleIcon';
+
+/** La huellita de las bandas que todavía usan solo la patita. */
+export function PawDoodle({ className }: { className?: string }) {
+  return <DoodleIcon name="paw" className={className} />;
+}
+
 export function PawIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">

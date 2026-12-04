@@ -24,6 +24,7 @@ import {
   type Sexo,
 } from '@/types/admin';
 import { BotonPildora } from '@/components/admin/ui/BotonPildora';
+import { etiquetaDeAmpliacion, FotoMarco, FotosConVisor } from '@/components/admin/ui/FotoMarco';
 import { SearchInput } from '@/components/admin/ui/SearchInput';
 import { ChipFiltro } from '@/components/admin/ui/ChipFiltro';
 import { cn } from '@/lib/cn';
@@ -118,24 +119,56 @@ function AvatarAnimal({ nombre, foto }: { nombre: string; foto: string | null })
   );
 }
 
-function FotoAnimal({ src, etiqueta }: { src: string | null; etiqueta: string }) {
-  const [rota, setRota] = useState(false);
-  const visible = Boolean(src) && !rota;
+function FotosAnimal({
+  ingreso,
+  adopcion,
+  mostrarAdopcion,
+  alIngresar,
+  enSuAdopcion,
+  onAgregar,
+}: {
+  ingreso: string | null;
+  adopcion: string | null;
+  mostrarAdopcion: boolean;
+  alIngresar: string;
+  enSuAdopcion: string;
+  onAgregar: () => void;
+}) {
+  const lista = [{ src: ingreso, etiqueta: alIngresar }];
+  if (mostrarAdopcion) lista.push({ src: adopcion, etiqueta: enSuAdopcion });
+  const ampliables = lista.flatMap((foto) => (foto.src ? [{ src: foto.src, alt: foto.etiqueta }] : []));
 
   return (
-    <span className="bg-crema-tono relative h-foto-detalle min-w-0 flex-1 overflow-hidden rounded-btn">
-      {visible ? (
-        <img
-          src={src ?? undefined}
-          alt=""
-          className="absolute inset-0 size-full object-cover"
-          onError={() => setRota(true)}
-        />
-      ) : null}
-      <span className="t-foto text-negro absolute bottom-2 left-2 rounded-pill bg-blanco px-2.5 py-1">
-        {etiqueta}
-      </span>
-    </span>
+    <FotosConVisor fotos={ampliables}>
+      {(abrir) => (
+        <div className="flex gap-2">
+          {lista.map((foto) => {
+            const indice = ampliables.findIndex(
+              (item) => item.src === foto.src && item.alt === foto.etiqueta,
+            );
+            return (
+              <FotoMarco
+                key={foto.etiqueta}
+                src={foto.src}
+                etiqueta={foto.etiqueta}
+                onAmpliar={indice >= 0 ? () => abrir(indice) : undefined}
+                etiquetaAmpliar={
+                  indice >= 0 ? etiquetaDeAmpliacion(indice, ampliables.length) : undefined
+                }
+              />
+            );
+          })}
+          <button
+            type="button"
+            className="border-linea bg-crema-tono t-detalle flex size-(--spacing-mini-movil) shrink-0 items-center justify-center self-center rounded-btn border border-dashed"
+            aria-label={textosAdmin.registrarAnimal.agregarFoto}
+            onClick={onAgregar}
+          >
+            +
+          </button>
+        </div>
+      )}
+    </FotosConVisor>
   );
 }
 
@@ -333,23 +366,14 @@ export function AdminAnimalesMovil({
               </button>
               {abierta ? (
                 <div className="border-linea mt-4 flex flex-col gap-4 border-t pt-4">
-                  <div className="flex gap-2">
-                    <FotoAnimal src={fuenteVisible(animal.fotoIngreso)} etiqueta={textos.alIngresar} />
-                    {adoptado ? (
-                      <FotoAnimal
-                        src={fuenteVisible(animal.fotoAdopcion)}
-                        etiqueta={textos.enSuAdopcion}
-                      />
-                    ) : null}
-                    <button
-                      type="button"
-                      className="border-linea bg-crema-tono t-detalle flex size-(--spacing-mini-movil) shrink-0 items-center justify-center self-center rounded-btn border border-dashed"
-                      aria-label={textosAdmin.registrarAnimal.agregarFoto}
-                      onClick={() => onEditar(animal)}
-                    >
-                      +
-                    </button>
-                  </div>
+                  <FotosAnimal
+                    ingreso={fuenteVisible(animal.fotoIngreso)}
+                    adopcion={fuenteVisible(animal.fotoAdopcion)}
+                    mostrarAdopcion={adoptado}
+                    alIngresar={textos.alIngresar}
+                    enSuAdopcion={textos.enSuAdopcion}
+                    onAgregar={() => onEditar(animal)}
+                  />
                   <dl>
                     <Fila
                       icono={

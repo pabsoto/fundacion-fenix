@@ -6,6 +6,7 @@ import type { PeriodoCampanas } from '@/services/admin/cifras-campanas';
 import type { CampanaConTotales, PaginaCampanas } from '@/types/admin';
 import { totalesDe } from '@/types/admin';
 import { BotonPildora } from '@/components/admin/ui/BotonPildora';
+import { etiquetaDeAmpliacion, FotosConVisor } from '@/components/admin/ui/FotoMarco';
 import { SearchInput } from '@/components/admin/ui/SearchInput';
 import { SelectFiltro } from '@/components/admin/ui/SelectFiltro';
 import { cn } from '@/lib/cn';
@@ -32,6 +33,59 @@ function fuenteVisible(valor: string): string | null {
     return valor;
   }
   return null;
+}
+
+function TiraFotosCampana({
+  fotos,
+  deshabilitado,
+  onAgregar,
+}: {
+  fotos: string[];
+  deshabilitado: boolean;
+  onAgregar: () => void;
+}) {
+  const ampliables = fotos.flatMap((foto, indice) => {
+    const src = fuenteVisible(foto);
+    return src ? [{ src, alt: textosAdmin.campanas.fotoNumero(indice + 1), indice }] : [];
+  });
+
+  return (
+    <FotosConVisor fotos={ampliables}>
+      {(abrir) => (
+        <div className="tira-fotos-campana" data-ajusta={fotos.length <= 3 ? '' : undefined}>
+          {fotos.length === 0
+            ? [0, 1, 2].map((indice) => <span key={indice} className="bg-crema-tono rounded-btn" />)
+            : fotos.map((foto, indice) => {
+                const src = fuenteVisible(foto);
+                const visor = ampliables.findIndex((item) => item.indice === indice);
+                if (!src || visor < 0) {
+                  return <span key={`${foto}-${indice}`} className="bg-crema-tono rounded-btn" />;
+                }
+                return (
+                  <button
+                    key={`${foto}-${indice}`}
+                    type="button"
+                    className="bg-crema-tono cursor-pointer overflow-hidden rounded-btn border-0 p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-negro"
+                    aria-label={etiquetaDeAmpliacion(visor, ampliables.length)}
+                    onClick={() => abrir(visor)}
+                  >
+                    <img src={src} alt="" className="size-full object-cover object-top" />
+                  </button>
+                );
+              })}
+          <button
+            type="button"
+            className="border-linea bg-crema-tono t-detalle flex items-center justify-center rounded-btn border border-dashed"
+            disabled={deshabilitado}
+            aria-label={textosAdmin.nuevaCampana.agregarFotos}
+            onClick={onAgregar}
+          >
+            +
+          </button>
+        </div>
+      )}
+    </FotosConVisor>
+  );
 }
 
 type AdminCampanasMovilProps = {
@@ -242,37 +296,11 @@ export function AdminCampanasMovil({
               </button>
               {abierta ? (
                 <div className="border-linea mt-4 flex min-w-0 flex-col gap-4 border-t pt-4">
-                  <div
-                    className="tira-fotos-campana"
-                    data-ajusta={campana.fotos.length <= 3 ? '' : undefined}
-                  >
-                    {campana.fotos.length === 0
-                      ? [0, 1, 2].map((indice) => (
-                          <span key={indice} className="bg-crema-tono rounded-btn" />
-                        ))
-                      : campana.fotos.map((foto, indice) => {
-                          const src = fuenteVisible(foto);
-                          return (
-                            <span
-                              key={`${foto}-${indice}`}
-                              className="bg-crema-tono overflow-hidden rounded-btn"
-                            >
-                              {src ? (
-                                <img src={src} alt="" className="size-full object-cover object-top" />
-                              ) : null}
-                            </span>
-                          );
-                        })}
-                    <button
-                      type="button"
-                      className="border-linea bg-crema-tono t-detalle flex items-center justify-center rounded-btn border border-dashed"
-                      disabled={!campana.editable}
-                      aria-label={textosAdmin.nuevaCampana.agregarFotos}
-                      onClick={() => onEditar(campana)}
-                    >
-                      +
-                    </button>
-                  </div>
+                  <TiraFotosCampana
+                    fotos={campana.fotos}
+                    deshabilitado={!campana.editable}
+                    onAgregar={() => onEditar(campana)}
+                  />
                   <dl>
                     {(
                       [

@@ -81,13 +81,14 @@ export function Donate() {
         : t('donate.unavailable');
 
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col">
       <SectionHeader
+        className="mb-0"
         title={t('donate.title')}
         subtitle={visible('donaciones_intro') ? text('donaciones_intro', 'titulo') : undefined}
       />
 
-      <div className="grid items-start gap-10 lg:grid-cols-[1fr_440px] lg:gap-16">
+      <div className="mt-6 grid items-start gap-10 lg:mt-8 lg:grid-cols-[1fr_440px] lg:gap-16">
         <div className="flex flex-col gap-6">
           {visible('donaciones_intro') && (
             <p className="t-body-lg text-negro">{text('donaciones_intro')}</p>

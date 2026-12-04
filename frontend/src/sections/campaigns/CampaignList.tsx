@@ -1,44 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { ArrowRight, ChevronDown } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { formatCampaignLabel, formatNumber } from '@/lib/format';
+import { formatCampaignMonth, formatNumber } from '@/lib/format';
 import type { Campaign } from '@/types';
-
-/** Mismo corte que `lg` en la landing: por debajo, la lista de jornadas es un menú. */
-const CONSULTA_LISTA_MOVIL = '(width < 64rem)';
-
-function useListaMovil(): boolean {
-  const [movil, setMovil] = useState(() =>
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia(CONSULTA_LISTA_MOVIL).matches
-      : false,
-  );
-
-  useEffect(() => {
-    const media = window.matchMedia(CONSULTA_LISTA_MOVIL);
-    const aplicar = () => setMovil(media.matches);
-    aplicar();
-    media.addEventListener('change', aplicar);
-    return () => media.removeEventListener('change', aplicar);
-  }, []);
-
-  return movil;
-}
-
-const PAGE_SIZE = 5;
 
 interface CampaignListProps {
   campaigns: Campaign[];
   years: number[];
   year: number;
   selectedId: string | null;
-  expanded: boolean;
   onYearChange: (year: number) => void;
   onSelect: (id: string) => void;
-  onExpand: () => void;
 }
 
 export function CampaignList({
@@ -46,33 +20,58 @@ export function CampaignList({
   years,
   year,
   selectedId,
-  expanded,
   onYearChange,
   onSelect,
-  onExpand,
 }: CampaignListProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage;
-  const movil = useListaMovil();
-  const menuId = useId();
-  const menuRef = useRef<HTMLDivElement>(null);
-  const [abierto, setAbierto] = useState(false);
-  const visible = expanded ? campaigns : campaigns.slice(0, PAGE_SIZE);
-  const remaining = Math.max(0, campaigns.length - PAGE_SIZE);
+  const anioMenuId = useId();
+  const jornadaMenuId = useId();
+  const anioRef = useRef<HTMLDivElement>(null);
+  const jornadaRef = useRef<HTMLDivElement>(null);
+  const anioBtnRef = useRef<HTMLButtonElement>(null);
+  const jornadaBtnRef = useRef<HTMLButtonElement>(null);
+  const focoTeclado = useRef<'anio' | 'jornada' | null>(null);
+  const [anioAbierto, setAnioAbierto] = useState(false);
+  const [jornadaAbierta, setJornadaAbierta] = useState(false);
+
   const actual =
-    campaigns.find((campaign) => campaign.id === selectedId) ?? campaigns[0] ?? null;
+    campaigns.find((campaign) => campaign.id === selectedId) ??
+    campaigns.find((campaign) => campaign.fecha) ??
+    campaigns[0] ??
+    null;
+  const ordenActual = actual
+    ? String(campaigns.findIndex((item) => item.id === actual.id) + 1).padStart(2, '0')
+    : '';
 
   useEffect(() => {
-    setAbierto(false);
-  }, [year]);
+    setAnioAbierto(false);
+    setJornadaAbierta(false);
+  }, [year, selectedId]);
 
   useEffect(() => {
-    if (!abierto) return;
+    if (!anioAbierto && !jornadaAbierta) return;
     const cerrarSiFuera = (evento: PointerEvent) => {
-      if (!menuRef.current?.contains(evento.target as Node)) setAbierto(false);
+      const nodo = evento.target as Node;
+      if (anioAbierto && anioRef.current && !anioRef.current.contains(nodo)) {
+        setAnioAbierto(false);
+      }
+      if (jornadaAbierta && jornadaRef.current && !jornadaRef.current.contains(nodo)) {
+        setJornadaAbierta(false);
+      }
     };
     const cerrarConEscape = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape') setAbierto(false);
+      if (evento.key !== 'Escape') return;
+      evento.preventDefault();
+      if (jornadaAbierta) {
+        setJornadaAbierta(false);
+        jornadaBtnRef.current?.focus();
+        return;
+      }
+      if (anioAbierto) {
+        setAnioAbierto(false);
+        anioBtnRef.current?.focus();
+      }
     };
     document.addEventListener('pointerdown', cerrarSiFuera);
     document.addEventListener('keydown', cerrarConEscape);
@@ -80,79 +79,149 @@ export function CampaignList({
       document.removeEventListener('pointerdown', cerrarSiFuera);
       document.removeEventListener('keydown', cerrarConEscape);
     };
-  }, [abierto]);
+  }, [anioAbierto, jornadaAbierta]);
 
-  function elegir(id: string) {
+  useEffect(() => {
+    if (!anioAbierto || focoTeclado.current !== 'anio') return;
+    focoTeclado.current = null;
+    const marco = requestAnimationFrame(() => enfocarOpcion(anioRef.current));
+    return () => cancelAnimationFrame(marco);
+  }, [anioAbierto]);
+
+  useEffect(() => {
+    if (!jornadaAbierta || focoTeclado.current !== 'jornada') return;
+    focoTeclado.current = null;
+    const marco = requestAnimationFrame(() => enfocarOpcion(jornadaRef.current));
+    return () => cancelAnimationFrame(marco);
+  }, [jornadaAbierta]);
+
+  function alternarAnio() {
+    setJornadaAbierta(false);
+    setAnioAbierto((valor) => !valor);
+  }
+
+  function alternarJornada() {
+    setAnioAbierto(false);
+    setJornadaAbierta((valor) => !valor);
+  }
+
+  function elegirAnio(siguiente: number) {
+    onYearChange(siguiente);
+    setAnioAbierto(false);
+    anioBtnRef.current?.focus();
+  }
+
+  function elegirJornada(id: string) {
     onSelect(id);
-    setAbierto(false);
+    setJornadaAbierta(false);
+    jornadaBtnRef.current?.focus();
   }
 
   return (
-    <div className="flex w-full flex-col gap-4 lg:w-[400px] lg:shrink-0">
-      <div className="flex flex-col items-center gap-1.5 rounded-card bg-blanco p-6 text-center shadow-soft">
-        <p className="t-heading-card text-negro">{t('campaigns.list_title')}</p>
-        <p className="t-small text-negro">{t('campaigns.list_hint')}</p>
-        <div
-          className="flex flex-wrap justify-center gap-2 pt-2"
-          role="group"
-          aria-label={t('campaigns.years_label')}
+    <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center lg:w-auto lg:justify-end">
+      <div ref={anioRef} className="relative w-full sm:w-auto">
+        <button
+          ref={anioBtnRef}
+          type="button"
+          className="inline-flex h-12 w-full items-center justify-between gap-3 rounded-pill bg-negro px-6 text-crema sm:w-auto"
+          aria-expanded={anioAbierto}
+          aria-haspopup="listbox"
+          aria-controls={anioMenuId}
+          onClick={alternarAnio}
+          onKeyDown={(evento) => {
+            if (evento.key === 'ArrowDown') {
+              evento.preventDefault();
+              focoTeclado.current = 'anio';
+              setJornadaAbierta(false);
+              setAnioAbierto(true);
+            }
+          }}
         >
-          {years.map((y) => {
-            const active = y === year;
-            return (
-              <button
-                key={y}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onYearChange(y)}
-                className={cn(
-                  'min-h-11 rounded-btn border px-5 py-2 t-nav transition-colors',
-                  active
-                    ? 'border-negro bg-negro text-crema'
-                    : 'border-linea bg-blanco text-negro'
-                )}
-              >
-                {y}
-              </button>
-            );
-          })}
-        </div>
+          <span className="t-nav">{t('campaigns.year_button', { year })}</span>
+          <ChevronDown
+            className={cn('h-5 w-5 shrink-0 transition-transform', anioAbierto && 'rotate-180')}
+            aria-hidden
+          />
+        </button>
+        {anioAbierto && (
+          <ul
+            id={anioMenuId}
+            role="listbox"
+            aria-label={t('campaigns.years_label')}
+            className="absolute left-0 z-30 mt-2 flex max-h-80 w-full min-w-full flex-col gap-1 overflow-y-auto rounded-card bg-blanco p-2 shadow-lift"
+            onKeyDown={moverEntreOpciones}
+          >
+            {years.map((opcion) => {
+              const activo = opcion === year;
+              return (
+                <li key={opcion} role="presentation">
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={activo}
+                    onClick={() => elegirAnio(opcion)}
+                    className={cn(
+                      'flex min-h-11 w-full items-center rounded-btn px-4 text-left t-nav transition-colors',
+                      activo ? 'bg-negro text-crema' : 'text-negro hover:bg-crema',
+                    )}
+                  >
+                    {opcion}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
 
-      {campaigns.length === 0 ? (
-        <p className="t-body text-center text-negro">{t('campaigns.empty_year')}</p>
-      ) : movil && actual ? (
-        <div ref={menuRef} className="relative w-full">
-          <div className="flex items-stretch gap-2">
-            <div className="flex min-w-0 flex-1 items-center gap-3.5 rounded-card bg-naranja py-3 pl-4 pr-4 text-negro">
-              <FilaTexto
-                campaign={actual}
-                orden={String(campaigns.findIndex((item) => item.id === actual.id) + 1).padStart(2, '0')}
-                lang={lang}
-                lugar={lugarDe(actual, t)}
-              />
-            </div>
-            <button
-              type="button"
-              className="flex w-12 shrink-0 items-center justify-center rounded-card bg-blanco text-negro shadow-soft"
-              aria-expanded={abierto}
-              aria-haspopup="listbox"
-              aria-controls={menuId}
-              aria-label={abierto ? t('campaigns.close_list') : t('campaigns.open_list')}
-              onClick={() => setAbierto((valor) => !valor)}
-            >
+      {campaigns.length === 0 || !actual ? (
+        <p className="t-body text-negro sm:max-w-xs">{t('campaigns.empty_year')}</p>
+      ) : (
+        <div ref={jornadaRef} className="relative w-full sm:w-auto sm:min-w-80">
+          <button
+            ref={jornadaBtnRef}
+            type="button"
+            className="flex h-12 w-full items-stretch gap-2 bg-transparent p-0 text-left sm:min-w-80"
+            aria-expanded={jornadaAbierta}
+            aria-haspopup="listbox"
+            aria-controls={jornadaMenuId}
+            aria-label={`${
+              jornadaAbierta ? t('campaigns.close_list') : t('campaigns.open_list')
+            }. ${ordenActual} ${lugarDe(actual, t)} ${formatCampaignMonth(actual.year, actual.months, lang)}`}
+            onClick={alternarJornada}
+            onKeyDown={(evento) => {
+              if (evento.key === 'ArrowDown') {
+                evento.preventDefault();
+                focoTeclado.current = 'jornada';
+                setAnioAbierto(false);
+                setJornadaAbierta(true);
+              }
+            }}
+          >
+            <span className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-pill bg-naranja px-5 text-blanco">
+              <span className="t-small shrink-0">{ordenActual}</span>
+              <span className="t-body-strong min-w-0 truncate">{lugarDe(actual, t)}</span>
+              <span className="shrink-0" aria-hidden>
+                |
+              </span>
+              <span className="t-small shrink-0">
+                {formatCampaignMonth(actual.year, actual.months, lang)}
+              </span>
+            </span>
+            <span className="flex aspect-square h-full shrink-0 items-center justify-center rounded-card bg-blanco text-negro shadow-soft">
               <ChevronDown
-                className={cn('h-5 w-5 transition-transform', abierto && 'rotate-180')}
+                className={cn('h-5 w-5 transition-transform', jornadaAbierta && 'rotate-180')}
                 aria-hidden
               />
-            </button>
-          </div>
-          {abierto && (
+            </span>
+          </button>
+          {jornadaAbierta && (
             <ul
-              id={menuId}
+              id={jornadaMenuId}
               role="listbox"
               aria-label={t('campaigns.list_label')}
-              className="absolute right-0 z-20 mt-2 flex max-h-80 w-full flex-col gap-2 overflow-y-auto rounded-card bg-crema p-2 shadow-lift"
+              className="absolute right-0 z-30 mt-2 flex max-h-80 w-full min-w-full flex-col gap-1.5 overflow-y-auto rounded-card bg-crema p-2 shadow-lift sm:w-max sm:min-w-[380px]"
+              onKeyDown={moverEntreOpciones}
             >
               {campaigns.map((campaign, index) => (
                 <OpcionJornada
@@ -162,47 +231,35 @@ export function CampaignList({
                   selected={campaign.id === actual.id}
                   lang={lang}
                   lugar={lugarDe(campaign, t)}
-                  onSelect={elegir}
+                  onSelect={elegirJornada}
                 />
               ))}
             </ul>
           )}
         </div>
-      ) : (
-        <ul
-          className="flex flex-col gap-3"
-          role="listbox"
-          aria-label={t('campaigns.list_label')}
-        >
-          {visible.map((campaign, index) => (
-            <OpcionJornada
-              key={campaign.id}
-              campaign={campaign}
-              orden={String(index + 1).padStart(2, '0')}
-              selected={campaign.id === selectedId}
-              lang={lang}
-              lugar={lugarDe(campaign, t)}
-              onSelect={onSelect}
-            />
-          ))}
-        </ul>
-      )}
-
-      {!movil && !expanded && remaining > 0 && (
-        <Button
-          type="button"
-          variant="secondary"
-          size="md"
-          className="w-full"
-          onClick={onExpand}
-        >
-          {remaining === 1
-            ? t('campaigns.see_remaining_one')
-            : t('campaigns.see_remaining', { count: remaining })}
-        </Button>
       )}
     </div>
   );
+}
+
+function enfocarOpcion(raiz: HTMLElement | null) {
+  const seleccionada = raiz?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]');
+  const primera = raiz?.querySelector<HTMLElement>('[role="option"]');
+  (seleccionada ?? primera)?.focus();
+}
+
+function moverEntreOpciones(evento: React.KeyboardEvent<HTMLElement>) {
+  const opciones = Array.from(evento.currentTarget.querySelectorAll<HTMLElement>('[role="option"]'));
+  if (opciones.length === 0) return;
+  const indice = opciones.indexOf(document.activeElement as HTMLElement);
+  let siguiente = indice;
+  if (evento.key === 'ArrowDown') siguiente = Math.min(opciones.length - 1, indice < 0 ? 0 : indice + 1);
+  else if (evento.key === 'ArrowUp') siguiente = Math.max(0, indice < 0 ? 0 : indice - 1);
+  else if (evento.key === 'Home') siguiente = 0;
+  else if (evento.key === 'End') siguiente = opciones.length - 1;
+  else return;
+  evento.preventDefault();
+  opciones[siguiente]?.focus();
 }
 
 function lugarDe(campaign: Campaign, t: TFunction) {
@@ -226,8 +283,10 @@ function FilaTexto({
     <>
       <span className="t-small w-6 shrink-0">{orden}</span>
       <span className="min-w-0 flex-1">
-        <span className="t-body-strong block truncate">{lugar}</span>
-        <span className="t-small block">{formatCampaignLabel(campaign.year, campaign.months, lang)}</span>
+        <span className="t-body-strong block truncate leading-tight">{lugar}</span>
+        <span className="t-small block leading-tight">
+          {formatCampaignMonth(campaign.year, campaign.months, lang)}
+        </span>
       </span>
     </>
   );
@@ -256,16 +315,12 @@ function OpcionJornada({
         aria-selected={selected}
         onClick={() => onSelect(campaign.id)}
         className={cn(
-          'flex min-h-11 w-full items-center gap-3.5 rounded-card py-3 pl-4 pr-5 text-left text-negro transition-colors',
-          selected ? 'bg-naranja' : 'bg-blanco shadow-soft',
+          'flex w-full items-center gap-3 rounded-card border-0 py-1.5 pr-4 pl-4 text-left',
+          selected ? 'bg-naranja text-blanco' : 'bg-blanco text-negro shadow-soft',
         )}
       >
         <FilaTexto campaign={campaign} orden={orden} lang={lang} lugar={lugar} />
-        {selected ? (
-          <ArrowRight className="h-5 w-5 shrink-0" aria-hidden />
-        ) : (
-          <span className="t-body-strong shrink-0">{formatNumber(campaign.total, lang)}</span>
-        )}
+        <span className="t-body-strong shrink-0">{formatNumber(campaign.total, lang)}</span>
       </button>
     </li>
   );

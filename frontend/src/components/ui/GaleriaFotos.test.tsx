@@ -7,7 +7,7 @@ const ALT = (numero: number) => `Jornada foto ${numero}`
 const ampliar = (numero: number, total: number) => `Ampliar foto ${numero} de ${total}`
 
 function galeria(fotos: string[]) {
-  return <GaleriaFotos fotos={fotos} textoAlt={ALT} textoPendiente="Foto" />
+  return <GaleriaFotos fotos={fotos} textoAlt={ALT} />
 }
 
 afterEach(() => {
@@ -19,11 +19,11 @@ afterEach(() => {
 })
 
 describe('GaleriaFotos', () => {
-  it('sin fotos muestra los tres recuadros grises y ninguna flecha', async () => {
+  it('sin fotos no muestra recuadros ni flechas', async () => {
     await i18n.changeLanguage('es')
     render(galeria([]))
 
-    expect(screen.getAllByText('Foto')).toHaveLength(3)
+    expect(screen.queryByText('Foto')).toBeNull()
     expect(screen.queryByRole('button')).toBeNull()
   })
 
@@ -32,7 +32,7 @@ describe('GaleriaFotos', () => {
     const { rerender } = render(galeria(['/demo/foto-horizontal.png']))
 
     expect(screen.getByRole('button', { name: ampliar(1, 1) })).toBeTruthy()
-    expect(screen.getAllByText('Foto')).toHaveLength(2)
+    expect(screen.queryByText('Foto')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Foto anterior' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Foto siguiente' })).toBeNull()
 
