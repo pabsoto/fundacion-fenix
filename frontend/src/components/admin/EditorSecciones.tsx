@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card'
 import { Interruptor } from '@/components/admin/ui/Interruptor'
 import { MarcaEstado } from '@/components/admin/ui/MarcaEstado'
 import { ModalAdmin } from '@/components/admin/ui/ModalAdmin'
+import { PreviaAmpliable } from '@/components/admin/ui/FotoMarco'
 import { ReemplazarImagen } from '@/components/admin/ui/ReemplazarImagen'
 import { textosAdmin } from '@/content/textos-admin'
 import { useVistaAntesDeEscritorio, useVistaMovil } from '@/hooks/useVistaMovil'
@@ -579,7 +580,13 @@ export function EditorSecciones({
               <>
                 {muestraImagen ? (
                   <div className="h-(--size-previa-contenido-movil) overflow-hidden rounded-btn bg-blanco">
-                    {srcVista ? <img src={srcVista} alt="" className="size-full object-cover" /> : null}
+                    {srcVista ? (
+                      <PreviaAmpliable
+                        src={srcVista}
+                        alt={textos.altImagen}
+                        className="block size-full border-0 bg-transparent p-0"
+                      />
+                    ) : null}
                   </div>
                 ) : null}
                 {bloqueUsaTitulo(bloque.clave) && tituloVista ? (
@@ -847,7 +854,11 @@ export function EditorSecciones({
                   {muestraImagen ? (
                     <div className="bg-crema-tono h-32 overflow-hidden rounded-btn">
                       {srcVista ? (
-                        <img src={srcVista} alt="" className="size-full object-cover" />
+                        <PreviaAmpliable
+                          src={srcVista}
+                          alt={textos.altImagen}
+                          className="block size-full border-0 bg-transparent p-0"
+                        />
                       ) : null}
                     </div>
                   ) : null}

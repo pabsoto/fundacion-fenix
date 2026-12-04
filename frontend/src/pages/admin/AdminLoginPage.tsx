@@ -5,6 +5,7 @@ import {
   consultarSesion,
   iniciarLogin,
 } from '@/services/auth.service';
+import { AccesoDoodles } from '@/components/ui/DoodleIcon';
 
 export function AdminLoginPage() {
   const navigate = useNavigate();
@@ -40,8 +41,9 @@ export function AdminLoginPage() {
   }, [navigate]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-crema px-6 py-12">
-      <section className="w-full max-w-md rounded-card border border-linea bg-blanco p-8 text-center shadow-soft">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-crema px-6 py-12">
+      <AccesoDoodles />
+      <section className="relative z-10 w-full max-w-md rounded-card border border-linea bg-blanco p-8 text-center shadow-soft">
         <img
           src="/images/logo-fundacion-fenix.svg"
           alt="Logotipo oficial de Fundación FÉNIX LPB"

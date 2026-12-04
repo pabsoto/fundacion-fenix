@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { textosAdmin } from '@/content/textos-admin'
 import { validarImagen } from '@/schemas/imagen'
 import { BotonPildora } from '@/components/admin/ui/BotonPildora'
+import { PreviaAmpliable } from '@/components/admin/ui/FotoMarco'
 
 type ReemplazarImagenProps = {
   /** URL pública actual. Vacía muestra el recuadro gris. */
@@ -64,7 +65,11 @@ export function ReemplazarImagen({ src, archivo, onArchivo, compacto = false }: 
         }
       >
         {visible ? (
-          <img src={visible} alt={textos.altImagen} className="size-full object-cover" />
+          <PreviaAmpliable
+            src={visible}
+            alt={textos.altImagen}
+            className="block size-full border-0 bg-transparent p-0"
+          />
         ) : null}
       </div>
 

@@ -10,6 +10,7 @@ import { Photo } from './Photo'
 import './GaleriaFotos.css'
 
 const HUECOS = 3
+const TAMANO_FOTO = 'h-64 w-full object-cover sm:h-72 lg:aspect-3/4 lg:h-auto'
 const PISTA_CLAVE = 'fenix-galeria-pista-vista'
 const PISTA_RETRASO_MS = 1000
 const PISTA_UMBRAL = 0.6
@@ -18,10 +19,10 @@ const CIERRE_MS = 180
 interface GaleriaFotosProps {
   fotos: readonly string[]
   textoAlt: (numero: number) => string
-  textoPendiente: string
+  titulo?: React.ReactNode
 }
 
-export function GaleriaFotos({ fotos, textoAlt, textoPendiente }: GaleriaFotosProps) {
+export function GaleriaFotos({ fotos, textoAlt, titulo }: GaleriaFotosProps) {
   const { t } = useTranslation()
   const raizRef = useRef<HTMLDivElement>(null)
   const timerPistaRef = useRef(0)
@@ -100,35 +101,40 @@ export function GaleriaFotos({ fotos, textoAlt, textoPendiente }: GaleriaFotosPr
 
   return (
     <div ref={raizRef} className="min-w-0 flex-1" onKeyDown={alTeclado}>
-      {conCarrusel && (
-        <div className="mb-3 flex justify-end gap-3">
-          <IconButton
-            type="button"
-            aria-label={t('gallery.prev')}
-            onClick={scrollPrev}
-            disabled={!canPrev}
-            className={cn(!canPrev && 'cursor-not-allowed opacity-40')}
-          >
-            <ArrowLeft className="h-5 w-5 text-negro" aria-hidden />
-          </IconButton>
-          <IconButton
-            type="button"
-            aria-label={t('gallery.next')}
-            onClick={scrollNext}
-            disabled={!canNext}
-            className={cn(!canNext && 'cursor-not-allowed opacity-40')}
-          >
-            <ArrowRight className="h-5 w-5 text-negro" aria-hidden />
-          </IconButton>
+      {(titulo || conCarrusel) && (
+        <div className="relative mb-3 flex min-h-10 items-center justify-center">
+          {titulo && <div className="max-w-full px-24 text-center">{titulo}</div>}
+          {conCarrusel && (
+            <div className="absolute inset-y-0 right-0 flex items-center gap-2">
+              <IconButton
+                type="button"
+                aria-label={t('gallery.prev')}
+                onClick={scrollPrev}
+                disabled={!canPrev}
+                className={cn('h-10 w-10', !canPrev && 'cursor-not-allowed opacity-40')}
+              >
+                <ArrowLeft className="h-5 w-5 text-negro" aria-hidden />
+              </IconButton>
+              <IconButton
+                type="button"
+                aria-label={t('gallery.next')}
+                onClick={scrollNext}
+                disabled={!canNext}
+                className={cn('h-10 w-10', !canNext && 'cursor-not-allowed opacity-40')}
+              >
+                <ArrowRight className="h-5 w-5 text-negro" aria-hidden />
+              </IconButton>
+            </div>
+          )}
         </div>
       )}
 
       {conCarrusel ? (
-        <Carousel emblaRef={emblaRef} gapClassName="gap-3">
+        <Carousel emblaRef={emblaRef} gapClassName="gap-4">
           {fotos.map((src, indice) => (
             <div
               key={`${src}-${indice}`}
-              className="min-w-0 flex-[0_0_100%] sm:flex-[0_0_calc(50%-6px)] lg:flex-[0_0_calc(33.333%-8px)]"
+              className="min-w-0 flex-[0_0_100%] sm:flex-[0_0_calc(50%-8px)] lg:flex-[0_0_calc(33.333%-10.667px)]"
             >
               <BotonFoto
                 src={src}
@@ -142,15 +148,13 @@ export function GaleriaFotos({ fotos, textoAlt, textoPendiente }: GaleriaFotosPr
           ))}
         </Carousel>
       ) : (
-        <div className="flex min-w-0 gap-3">
-          {Array.from({ length: HUECOS }, (_, indice) => {
-            const src = fotos[indice]
-            if (!src) {
-              return <HuecoPendiente key={`vacio-${indice}`} texto={textoPendiente} />
-            }
-            return (
+        <div className="flex min-w-0 gap-4">
+          {fotos.map((src, indice) => (
+            <div
+              key={`${src}-${indice}`}
+              className="min-w-0 flex-[0_0_100%] sm:flex-[0_0_calc(50%-8px)] lg:flex-[0_0_calc(33.333%-10.667px)]"
+            >
               <BotonFoto
-                key={`${src}-${indice}`}
                 src={src}
                 alt={textoAlt(indice + 1)}
                 etiqueta={t('gallery.zoom', { n: indice + 1, total: fotos.length })}
@@ -158,8 +162,8 @@ export function GaleriaFotos({ fotos, textoAlt, textoPendiente }: GaleriaFotosPr
                 onInteraccion={descartarPista}
                 onAbrir={() => setAbierta(indice)}
               />
-            )
-          })}
+            </div>
+          ))}
         </div>
       )}
 
@@ -171,14 +175,6 @@ export function GaleriaFotos({ fotos, textoAlt, textoPendiente }: GaleriaFotosPr
           onClose={() => setAbierta(null)}
         />
       )}
-    </div>
-  )
-}
-
-function HuecoPendiente({ texto }: { texto: string }) {
-  return (
-    <div className="flex h-24 min-w-0 flex-1 items-center justify-center rounded-card bg-linea">
-      <span className="t-nav text-negro">{texto}</span>
     </div>
   )
 }
@@ -212,7 +208,7 @@ function BotonFoto({
     >
       <span className="galeria-miniatura__marco">
         <span className={cn('galeria-miniatura__escala', pista && 'galeria-miniatura__escala--pista')}>
-          <Photo src={src} alt={alt} radius="card" className="h-24 w-full" />
+          <Photo src={src} alt={alt} radius="card" className={TAMANO_FOTO} />
         </span>
         {pista && (
           <>
@@ -243,7 +239,7 @@ function PunteroClick() {
   )
 }
 
-function VisorFotos({
+export function VisorFotos({
   fotos,
   indiceInicial,
   textoAlt,

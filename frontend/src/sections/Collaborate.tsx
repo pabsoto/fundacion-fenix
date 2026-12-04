@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowRight, Heart, Home, Syringe } from 'lucide-react';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { SECTION_IDS } from '@/lib/constants';
+import { cn } from '@/lib/cn';
 import { useInstitutionalContent } from '@/hooks/useInstitutionalContent';
 import { useWhatsAppContact } from '@/hooks/useWhatsAppContact';
 
@@ -17,15 +18,16 @@ export function Collaborate() {
   const { data: whatsapp } = useWhatsAppContact();
 
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col">
       {visible('colaborar_intro') && (
       <SectionHeader
+        className="mb-0"
         title={text('colaborar_intro', 'titulo')}
         subtitle={text('colaborar_intro')}
       />
       )}
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 lg:items-stretch">
+      <div className={cn('grid gap-6 md:grid-cols-2 lg:grid-cols-3 lg:items-stretch', visible('colaborar_intro') && 'mt-6 lg:mt-8')}>
         {visible('colaborar_donar') && (
         <a href={`#${SECTION_IDS.donate}`} className={cardClass}>
           <div className={iconWrapClass}>

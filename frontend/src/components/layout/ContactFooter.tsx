@@ -7,6 +7,7 @@ import {
   WhatsAppIcon,
 } from '@/components/ui/icons';
 import { FOOTER_LINKS } from '@/lib/constants';
+import { DoodleIcon } from '@/components/ui/DoodleIcon';
 import { useInstitutionalContent } from '@/hooks/useInstitutionalContent';
 import { usePublicContacts } from '@/hooks/usePublicContacts';
 import type { ContactChannelType } from '@/services/contacts.service';
@@ -28,8 +29,18 @@ export function ContactFooter() {
   const socialContacts = contacts.filter((contact) => contact.tipo !== 'email');
 
   return (
-    <footer className="bg-amarillo">
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-14 px-6 pb-12 pt-24 lg:px-8">
+    <footer className="relative overflow-hidden bg-amarillo">
+      <DoodleIcon
+        name="bowl"
+        rotate={14}
+        className="absolute top-2 right-1 size-[104px] md:top-6 md:right-4 md:size-[210px]"
+      />
+      <DoodleIcon
+        name="carrier"
+        rotate={-16}
+        className="absolute -bottom-4 -left-8 size-[104px] md:bottom-2 md:-left-10 md:size-[210px]"
+      />
+      <div className="relative z-10 mx-auto flex max-w-[1200px] flex-col gap-14 px-6 pb-12 pt-24 lg:px-8">
         <div className="flex flex-col items-start gap-10 lg:flex-row lg:items-center lg:gap-20">
           <div className="flex min-w-0 flex-1 flex-col gap-7">
             {visible('contacto_footer') && (

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { etiquetaDeAmpliacion, FotoMarco, FotosConVisor } from '@/components/admin/ui/FotoMarco';
 import { cn } from '@/lib/cn';
 
 export type FotoDetalle = {
@@ -31,31 +31,6 @@ type PanelDetalleProps = {
   className?: string;
 };
 
-function Foto({ src, etiqueta, encajar, imagenClassName }: FotoDetalle) {
-  const [rota, setRota] = useState(false);
-  const visible = Boolean(src) && !rota;
-
-  return (
-    <div className="relative h-foto-detalle min-w-0 flex-1 overflow-hidden rounded-btn bg-crema-tono">
-      {visible ? (
-        <img
-          src={src ?? undefined}
-          alt={etiqueta}
-          className={cn(
-            'absolute inset-0 size-full',
-            encajar ? 'object-contain' : 'object-cover',
-            imagenClassName,
-          )}
-          onError={() => setRota(true)}
-        />
-      ) : null}
-      <span className="absolute bottom-2 left-2 rounded-pill bg-blanco px-2.5 py-1 t-foto text-negro">
-        {etiqueta}
-      </span>
-    </div>
-  );
-}
-
 export function PanelDetalle({
   fotos,
   titulo,
@@ -75,11 +50,7 @@ export function PanelDetalle({
     >
       {antes}
       {fotos.length > 0 ? (
-        <div className="flex w-full gap-2">
-          {fotos.map((foto) => (
-            <Foto key={foto.etiqueta} {...foto} />
-          ))}
-        </div>
+        <FotosDeDetalle fotos={fotos} />
       ) : null}
       <div className="flex w-full flex-col items-center gap-1 text-center">
         <h2 className="t-detalle w-full text-negro">{titulo}</h2>
@@ -108,5 +79,38 @@ export function PanelDetalle({
         ))}
       </dl>
     </aside>
+  );
+}
+
+function FotosDeDetalle({ fotos }: { fotos: FotoDetalle[] }) {
+  const ampliables = fotos.flatMap((foto) =>
+    foto.src ? [{ src: foto.src, alt: foto.etiqueta }] : [],
+  );
+
+  return (
+    <FotosConVisor fotos={ampliables}>
+      {(abrir) => (
+        <div className="flex w-full gap-2">
+          {fotos.map((foto) => {
+            const indice = ampliables.findIndex(
+              (item) => item.src === foto.src && item.alt === foto.etiqueta,
+            );
+            return (
+              <FotoMarco
+                key={foto.etiqueta}
+                src={foto.src}
+                etiqueta={foto.etiqueta}
+                encajar={foto.encajar}
+                imagenClassName={foto.imagenClassName}
+                onAmpliar={indice >= 0 ? () => abrir(indice) : undefined}
+                etiquetaAmpliar={
+                  indice >= 0 ? etiquetaDeAmpliacion(indice, ampliables.length) : undefined
+                }
+              />
+            );
+          })}
+        </div>
+      )}
+    </FotosConVisor>
   );
 }

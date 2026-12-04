@@ -9,6 +9,7 @@ import { Results } from '@/sections/results/Results';
 import { Collaborate } from '@/sections/Collaborate';
 import { Donate } from '@/sections/Donate';
 import { FacebookFeed } from '@/sections/FacebookFeed';
+import { DonarDoodles, LoQueHacemosDoodles, ResultadosDoodles } from '@/components/ui/DoodleIcon';
 import { SectionBand } from '@/components/ui/SectionBand';
 import { ContactFooter } from '@/components/layout/ContactFooter';
 import { SECTION_IDS } from '@/lib/constants';
@@ -34,11 +35,15 @@ export function HomePage() {
       )}
       <StatsStrip />
 
-      <SectionBand id={SECTION_IDS.about} tone="crema">
+      <SectionBand
+        id={SECTION_IDS.about}
+        tone="crema"
+        contentClassName="pt-6 pb-14 lg:pt-8 lg:pb-24"
+      >
         <About />
       </SectionBand>
 
-      <SectionBand id={SECTION_IDS.pillars} tone="tono" decor>
+      <SectionBand id={SECTION_IDS.pillars} tone="tono" doodles={<LoQueHacemosDoodles />}>
         <Pillars />
       </SectionBand>
 
@@ -50,7 +55,7 @@ export function HomePage() {
         </div>
       </SectionBand>
 
-      <SectionBand id={SECTION_IDS.results} tone="tono" decor>
+      <SectionBand id={SECTION_IDS.results} tone="tono" doodles={<ResultadosDoodles />}>
         <Results />
       </SectionBand>
 
@@ -58,7 +63,7 @@ export function HomePage() {
         <Collaborate />
       </SectionBand>
 
-      <SectionBand id={SECTION_IDS.donate} tone="tono" decor>
+      <SectionBand id={SECTION_IDS.donate} tone="tono" doodles={<DonarDoodles />}>
         <Donate />
       </SectionBand>
 

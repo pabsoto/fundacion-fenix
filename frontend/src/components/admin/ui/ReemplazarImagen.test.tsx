@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import i18n from '@/i18n'
 import { ReemplazarImagen } from '@/components/admin/ui/ReemplazarImagen'
 
 afterEach(() => {
@@ -42,5 +43,15 @@ describe('ReemplazarImagen', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Descartar' }))
     expect(screen.queryByRole('img', { name: 'Imagen actual del bloque' })).toBeNull()
+  })
+
+  it('amplía la imagen del bloque en el visor', async () => {
+    await i18n.changeLanguage('es')
+    render(<Harness src="https://cdn.test/bloque.jpg" />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ampliar foto 1 de 1' }))
+    const dialogo = screen.getByRole('dialog')
+    expect(dialogo.className).toContain('galeria-visor')
+    expect(within(dialogo).getByRole('img', { name: 'Imagen actual del bloque' })).toBeTruthy()
   })
 })

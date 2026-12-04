@@ -130,6 +130,7 @@ export const textosAdmin = {
         ? 'Mostrando 0 jornadas'
         : `Mostrando ${cifra(desde)}–${cifra(hasta)} de ${cifra(total)} jornadas`,
     foto: 'Foto',
+    fotoNumero: (numero: number) => `Foto ${numero}`,
     agregarFoto: '+',
     editarJornada: 'Editar jornada',
     totalJornada: 'Total de la jornada',
@@ -555,6 +556,7 @@ export const textosAdmin = {
    */
   supuestos: {
     cargando: 'Cargando…',
+    ampliarFoto: (numero: number, total: number) => `Ampliar foto ${numero} de ${total}`,
     vacio: 'Todavía no hay registros.',
     error: 'No se pudieron cargar los datos.',
     reintentar: 'Reintentar',

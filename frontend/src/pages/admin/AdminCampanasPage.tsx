@@ -25,6 +25,7 @@ import { SearchInput } from '@/components/admin/ui/SearchInput';
 import { MarcaEstado } from '@/components/admin/ui/MarcaEstado';
 import { Paginacion } from '@/components/admin/ui/Paginacion';
 import { SelectFiltro } from '@/components/admin/ui/SelectFiltro';
+import { etiquetaDeAmpliacion, FotosConVisor } from '@/components/admin/ui/FotoMarco';
 import { PanelDetalle } from '@/components/admin/ui/PanelDetalle';
 import { TablaSeleccion, type ColumnaTabla } from '@/components/admin/ui/TablaSeleccion';
 import { Card } from '@/components/ui/Card';
@@ -219,16 +220,31 @@ function GaleriaCampana({
 }) {
   const principal = fotos[activa];
   const visible = principal ? fuenteVisible(principal) : null;
+  const ampliables = fotos.flatMap((foto, indice) => {
+    const src = fuenteVisible(foto);
+    return src ? [{ src, alt: textosAdmin.campanas.fotoNumero(indice + 1), indice }] : [];
+  });
+  const indiceVisor = (indice: number) => ampliables.findIndex((item) => item.indice === indice);
+  const principalVisor = indiceVisor(activa);
 
   return (
+    <FotosConVisor fotos={ampliables}>
+      {(abrir) => (
     <div className="flex w-full flex-col gap-2">
-      <div className="flex h-foto-campana items-center justify-center overflow-hidden rounded-btn bg-crema-tono">
-        {visible ? (
-          <img src={visible} alt={textosAdmin.campanas.foto} className="size-full object-cover" />
-        ) : (
+      {visible && principalVisor >= 0 ? (
+        <button
+          type="button"
+          className="flex h-foto-campana w-full cursor-pointer items-center justify-center overflow-hidden rounded-btn border-0 bg-crema-tono p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-negro"
+          aria-label={etiquetaDeAmpliacion(principalVisor, ampliables.length)}
+          onClick={() => abrir(principalVisor)}
+        >
+          <img src={visible} alt="" className="size-full object-cover" />
+        </button>
+      ) : (
+        <div className="flex h-foto-campana items-center justify-center overflow-hidden rounded-btn bg-crema-tono">
           <p className="t-small text-negro">{textosAdmin.campanas.foto}</p>
-        )}
-      </div>
+        </div>
+      )}
       <div className="flex w-full gap-2">
         {fotos.length === 0
           ? [0, 1, 2].map((indice) => (
@@ -239,14 +255,22 @@ function GaleriaCampana({
             ))
           : fotos.map((foto, indice) => {
               const src = fuenteVisible(foto);
+              const visor = indiceVisor(indice);
               return (
                 <button
                   key={`${foto}-${indice}`}
                   type="button"
                   aria-pressed={indice === activa}
-                  aria-label={textosAdmin.campanas.foto}
-                  onClick={() => onElegir(indice)}
-                  className="h-miniatura-campana min-w-0 flex-1 overflow-hidden rounded-btn bg-crema-tono"
+                  aria-label={
+                    visor >= 0
+                      ? etiquetaDeAmpliacion(visor, ampliables.length)
+                      : textosAdmin.campanas.foto
+                  }
+                  onClick={() => {
+                    onElegir(indice);
+                    if (visor >= 0) abrir(visor);
+                  }}
+                  className="h-miniatura-campana min-w-0 flex-1 cursor-pointer overflow-hidden rounded-btn border-0 bg-crema-tono p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-negro"
                 >
                   {src ? <img src={src} alt="" className="size-full object-cover" /> : null}
                 </button>
@@ -263,6 +287,8 @@ function GaleriaCampana({
         </button>
       </div>
     </div>
+      )}
+    </FotosConVisor>
   );
 }
 
