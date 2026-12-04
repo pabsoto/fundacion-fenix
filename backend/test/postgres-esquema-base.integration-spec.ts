@@ -8,6 +8,7 @@ import { AgregarBorradoLogicoCampanas1733000000000 } from '../src/database/migra
 import { CrearTablaHistorias1734000000000 } from '../src/database/migrations/1734000000000-CrearTablaHistorias.js';
 import { ExigirUnidadDeEdad1735000000000 } from '../src/database/migrations/1735000000000-ExigirUnidadDeEdad.js';
 import { QuitarAuditoriaDuplicada1736000000000 } from '../src/database/migrations/1736000000000-QuitarAuditoriaDuplicada.js';
+import { EliminarTablaCampanaFotos1737000000000 } from '../src/database/migrations/1737000000000-EliminarTablaCampanaFotos.js';
 
 const URL_PRUEBAS = process.env.TEST_DATABASE_URL;
 const CA_PRUEBAS = process.env.TEST_DATABASE_CA_CERT_PATH;
@@ -21,13 +22,13 @@ const MIGRACIONES = [
   CrearTablaHistorias1734000000000,
   ExigirUnidadDeEdad1735000000000,
   QuitarAuditoriaDuplicada1736000000000,
+  EliminarTablaCampanaFotos1737000000000,
 ];
 
 const TABLAS = [
   'administradores',
   'auditoria',
   'campanas',
-  'campana_fotos',
   'canales_contacto',
   'contenido_institucional',
   'datos_donacion',
@@ -98,6 +99,13 @@ describe.skipIf(!URL_PRUEBAS)(
       }
     });
 
+    it('no deja la tabla en desuso campana_fotos', async () => {
+      const [fila] = await base.query(
+        `SELECT to_regclass('public.campana_fotos') AS objeto`,
+      );
+      expect(fila.objeto).toBeNull();
+    });
+
     it('deja RLS activo y sin acceso para los roles públicos', async () => {
       const sinRls = await base.query(
         `SELECT relname FROM pg_class
@@ -126,6 +134,8 @@ describe.skipIf(!URL_PRUEBAS)(
       );
       const queryRunner = base.createQueryRunner();
       await new CrearEsquemaBase1729000000000().up(queryRunner);
+      // El esquema base vuelve a crear la tabla en desuso; se quita de nuevo.
+      await new EliminarTablaCampanaFotos1737000000000().up(queryRunner);
       await queryRunner.release();
       const despues = await base.query(
         `SELECT count(*)::int AS n FROM pg_constraint

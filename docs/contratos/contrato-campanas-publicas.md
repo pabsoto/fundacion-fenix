@@ -39,7 +39,7 @@ el frontend.
 - `tituloEn` y `descripcionEn` pueden ser `null`; el frontend debe usar el
   texto en español como respaldo.
 - `lugar` usa `tituloEs` como respaldo si la campaña no tiene lugar.
-- `fotos` se ordena por el campo `orden` de `campana_fotos`.
+- `fotos` se ordena por el campo `orden` de `fotos_campana`.
 
 ### Información que nunca se expone
 
