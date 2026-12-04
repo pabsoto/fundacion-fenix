@@ -4,7 +4,7 @@ import { EditorSecciones } from '@/components/admin/EditorSecciones'
 import { PanelHistorias } from '@/components/admin/PanelHistorias'
 import { TarjetaCanales } from '@/components/admin/TarjetaCanales'
 import { textosAdmin } from '@/content/textos-admin'
-import { useVistaMovil } from '@/hooks/useVistaMovil'
+import { useVistaAntesDeEscritorio, useVistaMovil } from '@/hooks/useVistaMovil'
 import { cn } from '@/lib/cn'
 
 const PESTANAS = ['secciones', 'historias'] as const
@@ -33,6 +33,7 @@ function destinoTecla(actual: Pestana, tecla: string): Pestana | null {
 
 export function AdminContenidoPage() {
   const movil = useVistaMovil()
+  const apilar = useVistaAntesDeEscritorio()
   const [params, setParams] = useSearchParams()
   const botones = useRef<Partial<Record<Pestana, HTMLButtonElement | null>>>({})
   const [sucioSecciones, setSucioSecciones] = useState(false)
@@ -100,7 +101,10 @@ export function AdminContenidoPage() {
               aria-controls={idPanel(pestana)}
               tabIndex={seleccionada ? 0 : -1}
               className={cn(
-                't-nav text-negro rounded-pill inline-flex min-h-(--size-toque-admin) items-center px-(--spacing-tab-x-admin) py-(--spacing-tab-y-admin) whitespace-nowrap',
+                'rounded-pill text-negro inline-flex min-h-(--size-toque-admin) items-center whitespace-nowrap',
+                movil
+                  ? 't-chip flex-1 justify-center px-3.5'
+                  : 't-nav px-(--spacing-tab-x-admin) py-(--spacing-tab-y-admin)',
                 seleccionada ? 'bg-amarillo' : 'hover:bg-crema-tono',
               )}
               onClick={() => irA(pestana, false)}
@@ -115,7 +119,7 @@ export function AdminContenidoPage() {
         role="tabpanel"
         id={idPanel(activa)}
         aria-labelledby={idPestana(activa)}
-        className="flex min-w-0 flex-col gap-6"
+        className={cn('flex min-w-0 flex-col', apilar && activa === 'secciones' ? 'gap-4' : 'gap-6')}
       >
         {activa === 'secciones' ? (
           <>

@@ -43,6 +43,11 @@ import { Card } from '@/components/ui/Card';
 import { AdminAnimalesMovil } from '@/pages/admin/AdminAnimalesMovil';
 import { AnimalFormModal, type FotosPendientes } from '@/pages/admin/AnimalFormModal';
 
+/** Misma salida que el aviso de Donaciones: visible, luego se desvanece. */
+const AVISO_VISIBLE_MS = 5000;
+const AVISO_ENTRADA_MS = 280;
+const AVISO_SALIDA_MS = 240;
+
 type Carga = 'cargando' | 'listo' | 'error';
 
 const icono = 'size-4';
@@ -284,6 +289,8 @@ export function AdminAnimalesPage() {
   const [seleccionId, setSeleccionId] = useState<string | null>(null);
   const [modal, setModal] = useState<Animal | null | 'crear'>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [toastSaliendo, setToastSaliendo] = useState(false);
+  const [marcaToast, setMarcaToast] = useState(0);
   const [fotoPendiente, setFotoPendiente] = useState<(FotosPendientes & { id: string }) | null>(
     null,
   );
@@ -344,10 +351,30 @@ export function AdminAnimalesPage() {
   }, [listo, intento, pagina, filtro, consulta]);
 
   useEffect(() => {
-    if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 4000);
+    if (!toast || toastSaliendo) return;
+    const timer = window.setTimeout(() => setToastSaliendo(true), AVISO_VISIBLE_MS);
     return () => window.clearTimeout(timer);
-  }, [toast]);
+  }, [toast, marcaToast, toastSaliendo]);
+
+  useEffect(() => {
+    if (!toastSaliendo) return;
+    const timer = window.setTimeout(() => {
+      setToast(null);
+      setToastSaliendo(false);
+    }, AVISO_SALIDA_MS);
+    return () => window.clearTimeout(timer);
+  }, [toastSaliendo]);
+
+  function mostrarAviso(mensaje: string | null) {
+    if (!mensaje) {
+      setToast(null);
+      setToastSaliendo(false);
+      return;
+    }
+    setToast(mensaje);
+    setToastSaliendo(false);
+    setMarcaToast((marca) => marca + 1);
+  }
 
   const visibles = datos?.items;
   const seleccionado = visibles?.find((animal) => animal.id === seleccionId) ?? null;
@@ -498,7 +525,7 @@ export function AdminAnimalesPage() {
     } else {
       setFotoPendiente(null);
       recargar(pendiente.id);
-      setToast(textosAdmin.supuestos.guardado);
+      mostrarAviso(textosAdmin.supuestos.guardado);
     }
     setReintentandoFoto(false);
   }
@@ -719,8 +746,13 @@ export function AdminAnimalesPage() {
 
       {toast ? (
         <p
+          key={marcaToast}
           role="status"
-          className="t-nav fixed bottom-6 left-1/2 -translate-x-1/2 rounded-pill bg-negro px-5 py-3 text-crema"
+          className={cn(
+            'aviso-exito t-nav fixed bottom-6 left-1/2 rounded-pill bg-negro px-5 py-3 text-crema',
+            toastSaliendo ? 'aviso-exito-salir' : 'aviso-exito-entrar',
+          )}
+          style={{ animationDuration: `${toastSaliendo ? AVISO_SALIDA_MS : AVISO_ENTRADA_MS}ms` }}
         >
           {toast}
         </p>
@@ -735,7 +767,7 @@ export function AdminAnimalesPage() {
           onGuardado={(id, fotos) => {
             setModal(null);
             setFotoPendiente(fotos ? { ...fotos, id } : null);
-            setToast(fotos ? null : textosAdmin.supuestos.guardado);
+            mostrarAviso(fotos ? null : textosAdmin.supuestos.guardado);
             // Un animal nuevo aparece primero (orden por fecha de creación).
             if (modal === 'crear') aplicar({ ...filtros, pagina: 1 }, 'replace');
             recargar(id);
@@ -743,7 +775,7 @@ export function AdminAnimalesPage() {
           onEliminado={() => {
             setModal(null);
             setFotoPendiente(null);
-            setToast(textosAdmin.supuestos.guardado);
+            mostrarAviso(textosAdmin.supuestos.guardado);
             setSeleccionId(null);
             recargar();
           }}

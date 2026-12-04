@@ -6,11 +6,17 @@ import { useInstitutionalContent } from '@/hooks/useInstitutionalContent';
 
 export function About() {
   const { t } = useTranslation();
-  const { text, image } = useInstitutionalContent();
+  const { text, image, visible } = useInstitutionalContent();
+  const fundadora = visible('quienes_somos_fundadora');
+  const encabezado = visible('quienes_somos_encabezado');
+  const intro = visible('quienes_somos_intro');
+  const fenix = visible('quienes_somos_fenix');
 
   return (
-    <div className="flex flex-col gap-16 lg:gap-20">
-      <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-20">
+    <div className="flex flex-col gap-10 lg:gap-20">
+      {(fundadora || encabezado || intro) && (
+      <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-20">
+        {fundadora && (
         <div className="relative">
           <Photo
             src={image('quienes_somos_fundadora') ?? '/images/fundadora-con-perrito.jpg'}
@@ -24,16 +30,21 @@ export function About() {
             <Pill>{text('quienes_somos_fundadora', 'titulo')}</Pill>
           </div>
         </div>
+        )}
 
+        {(encabezado || intro) && (
         <div className="space-y-6">
-          <p className="t-eyebrow text-negro">{text('quienes_somos_encabezado')}</p>
-          <h2 className="t-section text-negro">{text('quienes_somos_encabezado', 'titulo')}</h2>
-          <p className="t-heading-md text-negro">{text('quienes_somos_intro', 'titulo')}</p>
-          <p className="t-body-lg text-negro">{text('quienes_somos_intro')}</p>
+          {encabezado && <p className="t-eyebrow text-negro">{text('quienes_somos_encabezado')}</p>}
+          {encabezado && <h2 className="t-section text-negro">{text('quienes_somos_encabezado', 'titulo')}</h2>}
+          {intro && <p className="t-heading-md text-negro">{text('quienes_somos_intro', 'titulo')}</p>}
+          {intro && <p className="t-body-lg text-negro">{text('quienes_somos_intro')}</p>}
         </div>
+        )}
       </div>
+      )}
 
-      <div className="grid items-center gap-8 rounded-panel bg-amarillo p-6 lg:grid-cols-2 lg:gap-12 lg:p-14">
+      {fenix && (
+      <div className="grid items-center gap-6 rounded-3xl bg-amarillo p-6 lg:grid-cols-2 lg:gap-12 lg:rounded-panel lg:p-14">
         <div className="space-y-6">
           <div className="flex items-center gap-3">
             <FlameIcon className="h-10 w-10" />
@@ -53,6 +64,7 @@ export function About() {
           />
         </div>
       </div>
+      )}
     </div>
   );
 }

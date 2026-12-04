@@ -9,9 +9,11 @@ type ReemplazarImagenProps = {
   /** Archivo elegido, todavía sin subir. Lo guarda quien llama, al guardar el bloque. */
   archivo: File | null
   onArchivo: (archivo: File | null) => void
+  /** Miniatura de Secciones móvil (nodo 616:426): 112 × 76. */
+  compacto?: boolean
 }
 
-export function ReemplazarImagen({ src, archivo, onArchivo }: ReemplazarImagenProps) {
+export function ReemplazarImagen({ src, archivo, onArchivo, compacto = false }: ReemplazarImagenProps) {
   const id = useId()
   const notaId = `${id}-nota`
   const errorId = `${id}-error`
@@ -54,7 +56,13 @@ export function ReemplazarImagen({ src, archivo, onArchivo }: ReemplazarImagenPr
 
   return (
     <div className="flex w-full items-center gap-4">
-      <div className="border-linea bg-crema-tono h-(--size-miniatura-contenido) w-(--spacing-miniatura-contenido) shrink-0 overflow-hidden rounded-admin-control border">
+      <div
+        className={
+          compacto
+            ? 'border-linea bg-crema-tono h-(--size-miniatura-contenido-movil) w-(--spacing-miniatura-contenido-movil) shrink-0 overflow-hidden rounded-admin-control border'
+            : 'border-linea bg-crema-tono h-(--size-miniatura-contenido) w-(--spacing-miniatura-contenido) shrink-0 overflow-hidden rounded-admin-control border'
+        }
+      >
         {visible ? (
           <img src={visible} alt={textos.altImagen} className="size-full object-cover" />
         ) : null}

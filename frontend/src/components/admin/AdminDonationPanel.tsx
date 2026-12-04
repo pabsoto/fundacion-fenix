@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Calendar, ChevronDown, CircleAlert, Lock, X } from 'lucide-react';
+import { Calendar, ChevronDown, CircleAlert, Lock } from 'lucide-react';
 import { textosAdmin } from '@/content/textos-admin';
 import { useVistaMovil } from '@/hooks/useVistaMovil';
 import { cn } from '@/lib/cn';
@@ -876,25 +876,13 @@ export function AdminDonationPanel({ csrfToken }: { csrfToken: string }) {
           role="status"
           className={cn(
             movil
-              ? 'aviso-exito t-nav fixed left-1/2 flex max-w-[calc(100vw-2*var(--spacing-pagina-admin-movil))] items-center gap-3 rounded-pill bg-negro py-2 pr-2 pl-5 text-crema bottom-[calc(var(--spacing-contenido-bajo-barra)+env(safe-area-inset-bottom,0px))]'
-              : 'aviso-exito t-nav fixed bottom-6 left-1/2 flex items-center gap-3 rounded-pill bg-negro py-2 pr-2 pl-5 text-crema',
+              ? 'aviso-exito t-nav fixed left-1/2 max-w-[calc(100vw-2*var(--spacing-pagina-admin-movil))] rounded-pill bg-negro px-5 py-3 text-crema bottom-[calc(var(--spacing-contenido-bajo-barra)+env(safe-area-inset-bottom,0px))]'
+              : 'aviso-exito t-nav fixed bottom-6 left-1/2 rounded-pill bg-negro px-5 py-3 text-crema',
             saliendo ? 'aviso-exito-salir' : 'aviso-exito-entrar',
           )}
           style={{ animationDuration: `${saliendo ? AVISO_SALIDA_MS : AVISO_ENTRADA_MS}ms` }}
         >
           <p>{exito}</p>
-          <button
-            type="button"
-            aria-label={textos.cerrarAviso}
-            onClick={retirarExito}
-            className={
-              movil
-                ? 'flex size-(--size-toque-admin) shrink-0 cursor-pointer items-center justify-center rounded-full text-crema'
-                : 'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-crema'
-            }
-          >
-            <X className="size-4" aria-hidden="true" />
-          </button>
         </div>
       ) : null}
 

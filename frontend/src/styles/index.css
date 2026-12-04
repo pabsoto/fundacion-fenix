@@ -63,6 +63,24 @@
   --spacing-canal-texto: 280px;
   --spacing-miniatura-contenido: 168px;
   --size-miniatura-contenido: 104px;
+  /* Secciones móvil (nodo 616:426 y 616:445). */
+  --spacing-miniatura-contenido-movil: 112px;
+  --size-miniatura-contenido-movil: 76px;
+  /* Historias destacadas, escritorio (nodo 604:436). */
+  --spacing-col-orden-historia: 112px;
+  --spacing-col-foto-historia: 96px;
+  --spacing-col-fecha-historia: 140px;
+  --spacing-col-estado-historia: 140px;
+  --spacing-col-acciones-historia: 168px;
+  --size-fila-historia: 84px;
+  --size-reordenar-historia: 32px;
+  --size-foto-historia-ancho: 64px;
+  --size-foto-historia-alto: 48px;
+  --spacing-aviso-historia-x: 18px;
+  --spacing-aviso-historia-y: 14px;
+  --size-texto-historia: 240px;
+  --size-previa-contenido-movil: 110px;
+  --spacing-area-contenido-movil: 120px;
   --spacing-lienzo-admin: 1328px;
   --spacing-pagina-admin: 56px;
   --spacing-col-nombre: 200px;
@@ -508,6 +526,14 @@
   font-size: 1.25rem;
   line-height: normal;
   letter-spacing: -0.075em;
+}
+
+/** Título de fila en Historias (nodo 604:563): Atkinson SemiBold 15 px. */
+@utility t-historia-fila {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  line-height: normal;
 }
 
 @utility t-total-vivo {

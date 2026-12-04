@@ -20,7 +20,7 @@ export function SectionBand({ id, tone, decor = false, children, className }: Se
           <PawIcon className="pointer-events-none absolute bottom-8 left-8 -z-10 hidden size-[150px] -rotate-[16deg] text-negro opacity-[0.10] md:block" />
         </>
       )}
-      <div className="relative z-0 mx-auto w-full max-w-[1264px] px-6 py-[72px] lg:px-8 lg:py-[96px]">
+      <div className="relative z-0 mx-auto w-full max-w-[1264px] px-4 py-14 lg:px-8 lg:py-24">
         {children}
       </div>
     </section>

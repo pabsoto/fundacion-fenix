@@ -338,6 +338,64 @@ describe('AdminContenidoPage', () => {
     })
   })
 
+  it('en móvil apila el bloque, un idioma y los canales en acordeón', async () => {
+    const original = window.matchMedia
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('48rem') || query.includes('80rem'),
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+    })) as typeof window.matchMedia
+
+    try {
+      renderContenido('/admin/contenido?pestana=secciones')
+      expect(await screen.findByRole('heading', { name: 'Inicio' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: /Bloque de la landing/ })).toBeTruthy()
+      expect(screen.queryByLabelText('Title *')).toBeNull()
+      expect(screen.getByRole('textbox', { name: 'WhatsApp Enlace' })).toBeTruthy()
+      expect(screen.queryByRole('textbox', { name: 'Facebook Enlace' })).toBeNull()
+
+      fireEvent.click(screen.getByRole('button', { name: 'English (EN)' }))
+      expect(screen.getByLabelText('Title *')).toBeTruthy()
+      expect(screen.queryByLabelText('Título *')).toBeNull()
+
+      fireEvent.click(screen.getByRole('button', { name: /Facebook/ }))
+      expect(screen.getByRole('textbox', { name: 'Facebook Enlace' })).toBeTruthy()
+    } finally {
+      window.matchMedia = original
+      cleanup()
+    }
+  })
+
+  it('entre el teléfono y el escritorio apila Secciones', async () => {
+    const original = window.matchMedia
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('80rem'),
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+    })) as typeof window.matchMedia
+
+    try {
+      renderContenido('/admin/contenido?pestana=secciones')
+      expect(await screen.findByRole('button', { name: /Bloque de la landing/ })).toBeTruthy()
+      expect(screen.getByLabelText('Título *')).toBeTruthy()
+      expect(screen.queryByLabelText('Title *')).toBeNull()
+      expect(screen.queryByRole('textbox', { name: 'Facebook Enlace' })).toBeNull()
+    } finally {
+      window.matchMedia = original
+      cleanup()
+    }
+  })
+
   it('redirige /admin/canales a /admin/contenido', async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },

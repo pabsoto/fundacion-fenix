@@ -130,6 +130,8 @@
     "place": "{{place}}, {{city}}",
     "years_label": "Filter by year",
     "list_label": "Drive list",
+    "open_list": "Open the drive list",
+    "close_list": "Close the drive list",
     "photo_alt": "{{place}} photo {{number}}"
     ,"loading": "Loading recorded campaigns…",
     "error": "Campaigns could not be loaded right now."
@@ -165,6 +167,8 @@
     "eyebrow": "Featured stories",
     "title": "Stories that transform lives",
     "read_more": "Read the full story →",
+    "dialog_label": "Full story",
+    "close": "Close story",
     "by_author": "By {{author}}",
     "photo_placeholder": "Photo · Pet",
     "prev": "Previous stories",

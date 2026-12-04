@@ -4,6 +4,9 @@ import { cn } from '@/lib/cn';
 export type FotoDetalle = {
   src: string | null;
   etiqueta: string;
+  /** La foto conserva su orientación. Animales sigue recortando. */
+  encajar?: boolean;
+  imagenClassName?: string;
 };
 
 export type FilaDetalle = {
@@ -22,11 +25,13 @@ type PanelDetalleProps = {
   subtitulo: string;
   accion?: React.ReactNode;
   antes?: React.ReactNode;
+  /** Texto largo bajo el título. Las filas siguen siendo pares etiqueta-valor. */
+  cuerpo?: React.ReactNode;
   filas: FilaDetalle[];
   className?: string;
 };
 
-function Foto({ src, etiqueta }: FotoDetalle) {
+function Foto({ src, etiqueta, encajar, imagenClassName }: FotoDetalle) {
   const [rota, setRota] = useState(false);
   const visible = Boolean(src) && !rota;
 
@@ -36,7 +41,11 @@ function Foto({ src, etiqueta }: FotoDetalle) {
         <img
           src={src ?? undefined}
           alt={etiqueta}
-          className="absolute inset-0 size-full object-cover"
+          className={cn(
+            'absolute inset-0 size-full',
+            encajar ? 'object-contain' : 'object-cover',
+            imagenClassName,
+          )}
           onError={() => setRota(true)}
         />
       ) : null}
@@ -53,6 +62,7 @@ export function PanelDetalle({
   subtitulo,
   accion,
   antes,
+  cuerpo,
   filas,
   className,
 }: PanelDetalleProps) {
@@ -67,7 +77,7 @@ export function PanelDetalle({
       {fotos.length > 0 ? (
         <div className="flex w-full gap-2">
           {fotos.map((foto) => (
-            <Foto key={foto.etiqueta} src={foto.src} etiqueta={foto.etiqueta} />
+            <Foto key={foto.etiqueta} {...foto} />
           ))}
         </div>
       ) : null}
@@ -76,6 +86,7 @@ export function PanelDetalle({
         <p className="t-small text-negro">{subtitulo}</p>
       </div>
       {accion}
+      {cuerpo ? <div className="w-full text-left">{cuerpo}</div> : null}
       <dl className="w-full">
         {filas.map((fila) => (
           <div

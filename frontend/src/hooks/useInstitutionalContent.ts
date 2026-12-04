@@ -118,16 +118,26 @@ export function useInstitutionalContent() {
   const query = useQuery({
     queryKey: ['public-institutional-content'],
     queryFn: getInstitutionalContent,
+    staleTime: 0,
   });
   const byKey = useMemo(
     () => new Map((query.data ?? []).map((entry) => [entry.clave, entry])),
     [query.data],
   );
   const language = i18n.resolvedLanguage?.startsWith('en') ? 'en' : 'es';
+  /**
+   * Con bloques publicados, la API es la lista: lo que no viene está oculto.
+   * Sin respuesta (carga, error o tabla vacía) se mantienen los textos locales.
+   */
+  const listaPublicada = query.isSuccess && (query.data?.length ?? 0) > 0;
+
+  function visible(key: string): boolean {
+    if (!listaPublicada) return true;
+    return byKey.has(key);
+  }
 
   function text(key: string, field: ContentField = 'descripcion'): string {
-    const apiText = byKey.get(key)?.[field][language];
-    if (apiText != null) return apiText;
+    if (listaPublicada) return byKey.get(key)?.[field][language] ?? '';
 
     const fallbackKey = fallbackKeys[key]?.[field];
     return Array.isArray(fallbackKey)
@@ -147,5 +157,5 @@ export function useInstitutionalContent() {
     return url ? url : null;
   }
 
-  return { ...query, text, entry, image, language };
+  return { ...query, text, entry, image, visible, language };
 }

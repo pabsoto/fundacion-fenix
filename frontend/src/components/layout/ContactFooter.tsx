@@ -16,7 +16,7 @@ const socialBtn =
 
 export function ContactFooter() {
   const { t } = useTranslation();
-  const { text } = useInstitutionalContent();
+  const { text, visible } = useInstitutionalContent();
   const { contacts } = usePublicContacts();
   const socialIcons: Partial<Record<ContactChannelType, typeof FacebookIcon>> = {
     facebook: FacebookIcon,
@@ -32,8 +32,12 @@ export function ContactFooter() {
       <div className="mx-auto flex max-w-[1200px] flex-col gap-14 px-6 pb-12 pt-24 lg:px-8">
         <div className="flex flex-col items-start gap-10 lg:flex-row lg:items-center lg:gap-20">
           <div className="flex min-w-0 flex-1 flex-col gap-7">
-            <h2 className="t-section text-negro">{text('contacto_footer', 'titulo')}</h2>
-            <p className="t-heading-md text-negro">{text('contacto_footer')}</p>
+            {visible('contacto_footer') && (
+              <>
+                <h2 className="t-section text-negro">{text('contacto_footer', 'titulo')}</h2>
+                <p className="t-heading-md text-negro">{text('contacto_footer')}</p>
+              </>
+            )}
 
             <div className="flex gap-4">
               {socialContacts.map((contact) => {

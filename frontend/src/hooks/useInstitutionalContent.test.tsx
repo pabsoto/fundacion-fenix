@@ -72,4 +72,28 @@ describe('useInstitutionalContent', () => {
     expect(result.current.text('pilar_rehabilitacion', 'titulo')).toBe('Comprehensive rehabilitation');
     expect(result.current.text('pilar_rehabilitacion')).toBe('Description EN');
   });
+
+  it('no repone el texto local cuando la API publicó otros bloques y este no viene', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify([
+      {
+        clave: 'pilar_educacion',
+        titulo: { es: 'Educación', en: 'Education' },
+        descripcion: { es: 'Texto', en: 'Text' },
+        imagenUrl: null,
+        orden: 220,
+      },
+    ]), { status: 200, headers: { 'Content-Type': 'application/json' } })));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+
+    await i18n.changeLanguage('es');
+    const { result } = renderHook(() => useInstitutionalContent(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.visible('pilar_educacion')).toBe(true);
+    expect(result.current.visible('pilar_rehabilitacion')).toBe(false);
+    expect(result.current.text('pilar_rehabilitacion', 'titulo')).toBe('');
+    expect(result.current.text('pilar_rehabilitacion')).toBe('');
+  });
 });

@@ -44,7 +44,7 @@ export function Navbar() {
       <header className="sticky top-0 z-50 border-b border-linea bg-crema/95 backdrop-blur">
         <nav
           aria-label={t('nav.label')}
-          className="mx-auto flex h-[72px] max-w-[1440px] items-center px-6 xl:h-[88px] xl:px-14"
+          className="mx-auto flex h-[72px] max-w-[1440px] items-center px-4 xl:h-[88px] xl:px-14"
         >
           <div className="flex w-full items-center justify-between gap-4">
             <Logo onNavigate={() => setIsMobileMenuOpen(false)} />
@@ -80,16 +80,25 @@ export function Navbar() {
               </Button>
             </div>
 
-            <button
-              type="button"
-              className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-crema-tono xl:hidden"
-              onClick={() => setIsMobileMenuOpen(true)}
-              aria-label={t('nav.openMenu')}
-              aria-expanded={isMobileMenuOpen}
-              aria-controls="mobile-menu"
-            >
-              <Menu className="h-6 w-6 text-negro" aria-hidden="true" />
-            </button>
+            <div className="flex shrink-0 items-center gap-2 xl:hidden">
+              <Button
+                variant="primary"
+                size="md"
+                onClick={() => handleNavClick(SECTION_IDS.donate)}
+              >
+                {t('nav.donar')}
+              </Button>
+              <button
+                type="button"
+                className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-crema-tono"
+                onClick={() => setIsMobileMenuOpen(true)}
+                aria-label={t('nav.openMenu')}
+                aria-expanded={isMobileMenuOpen}
+                aria-controls="mobile-menu"
+              >
+                <Menu className="h-6 w-6 text-negro" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </nav>
       </header>

@@ -32,6 +32,11 @@ import { cn } from '@/lib/cn';
 import { CampanaFormModal } from '@/pages/admin/CampanaFormModal';
 import { CierreCampanaModal, type AccionCierre } from '@/pages/admin/CierreCampanaModal';
 
+/** Misma salida que el aviso de Donaciones: visible, luego se desvanece. */
+const AVISO_VISIBLE_MS = 5000;
+const AVISO_ENTRADA_MS = 280;
+const AVISO_SALIDA_MS = 240;
+
 type Carga = 'cargando' | 'listo' | 'error';
 type FotoPendiente = { id: string; archivos: File[] };
 
@@ -282,6 +287,8 @@ export function AdminCampanasPage() {
   const [fotoActiva, setFotoActiva] = useState(0);
   const [modal, setModal] = useState<CampanaConTotales | null | 'crear'>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [toastSaliendo, setToastSaliendo] = useState(false);
+  const [marcaToast, setMarcaToast] = useState(0);
   const [cierre, setCierre] = useState<{ campana: CampanaConTotales; accion: AccionCierre } | null>(null);
   const [fotoPendiente, setFotoPendiente] = useState<FotoPendiente | null>(null);
   const [reintentandoFoto, setReintentandoFoto] = useState(false);
@@ -371,10 +378,30 @@ export function AdminCampanasPage() {
   }
 
   useEffect(() => {
-    if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 4000);
+    if (!toast || toastSaliendo) return;
+    const timer = window.setTimeout(() => setToastSaliendo(true), AVISO_VISIBLE_MS);
     return () => window.clearTimeout(timer);
-  }, [toast]);
+  }, [toast, marcaToast, toastSaliendo]);
+
+  useEffect(() => {
+    if (!toastSaliendo) return;
+    const timer = window.setTimeout(() => {
+      setToast(null);
+      setToastSaliendo(false);
+    }, AVISO_SALIDA_MS);
+    return () => window.clearTimeout(timer);
+  }, [toastSaliendo]);
+
+  function mostrarAviso(mensaje: string | null) {
+    if (!mensaje) {
+      setToast(null);
+      setToastSaliendo(false);
+      return;
+    }
+    setToast(mensaje);
+    setToastSaliendo(false);
+    setMarcaToast((marca) => marca + 1);
+  }
 
   const visibles = datos?.items ?? [];
   const anios = datos?.anios ?? [];
@@ -444,7 +471,7 @@ export function AdminCampanasPage() {
       const id = fotoPendiente.id;
       setFotoPendiente(null);
       recargar(id);
-      setToast(textosAdmin.supuestos.guardado);
+      mostrarAviso(textosAdmin.supuestos.guardado);
     } catch {
       /* El aviso sigue visible para volver a intentar la subida. */
     } finally {
@@ -773,8 +800,13 @@ export function AdminCampanasPage() {
 
       {toast ? (
         <p
+          key={marcaToast}
           role="status"
-          className="t-nav fixed bottom-6 left-1/2 -translate-x-1/2 rounded-pill bg-negro px-5 py-3 text-crema"
+          className={cn(
+            'aviso-exito t-nav fixed bottom-6 left-1/2 rounded-pill bg-negro px-5 py-3 text-crema',
+            toastSaliendo ? 'aviso-exito-salir' : 'aviso-exito-entrar',
+          )}
+          style={{ animationDuration: `${toastSaliendo ? AVISO_SALIDA_MS : AVISO_ENTRADA_MS}ms` }}
         >
           {toast}
         </p>
@@ -786,7 +818,7 @@ export function AdminCampanasPage() {
           accion={cierre.accion}
           onCerrar={() => setCierre(null)}
           onHecho={(id) => {
-            setToast(cierre.accion === 'cerrar' ? textos.cierre.cerrada : textos.cierre.reabierta);
+            mostrarAviso(cierre.accion === 'cerrar' ? textos.cierre.cerrada : textos.cierre.reabierta);
             setCierre(null);
             recargar(id);
           }}
@@ -803,7 +835,7 @@ export function AdminCampanasPage() {
             const eraNueva = modal === 'crear';
             setModal(null);
             setFotoPendiente(fotosFallidas ? { id, archivos: fotosFallidas } : null);
-            setToast(fotosFallidas ? null : textosAdmin.supuestos.guardado);
+            mostrarAviso(fotosFallidas ? null : textosAdmin.supuestos.guardado);
             // Una campaña nueva puede quedar en cualquier página: se vuelve a la primera.
             if (eraNueva) aplicar({ ...filtros, pagina: 1 }, 'replace');
             recargar(id);
@@ -811,7 +843,7 @@ export function AdminCampanasPage() {
           onEliminada={() => {
             setModal(null);
             setFotoPendiente(null);
-            setToast(textos.eliminar.eliminada);
+            mostrarAviso(textos.eliminar.eliminada);
             setSeleccionId(null);
             recargar();
           }}

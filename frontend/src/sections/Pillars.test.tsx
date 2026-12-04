@@ -6,7 +6,7 @@ import { Pillars } from './Pillars';
 const institutionalText = vi.fn<(key: string, field?: 'titulo' | 'descripcion') => string>();
 
 vi.mock('@/hooks/useInstitutionalContent', () => ({
-  useInstitutionalContent: () => ({ text: institutionalText, image: () => null }),
+  useInstitutionalContent: () => ({ text: institutionalText, image: () => null, visible: () => true }),
 }));
 
 afterEach(() => {

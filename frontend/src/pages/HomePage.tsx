@@ -43,7 +43,7 @@ export function HomePage() {
       </SectionBand>
 
       <SectionBand id={SECTION_IDS.program} tone="crema">
-        <div className="flex flex-col gap-24">
+        <div className="flex flex-col gap-16 lg:gap-24">
           <Program />
           <Financing />
           <Campaigns />
