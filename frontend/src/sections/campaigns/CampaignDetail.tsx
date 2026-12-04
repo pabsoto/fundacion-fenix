@@ -23,13 +23,13 @@ export function CampaignDetail({ campaign }: CampaignDetailProps) {
         </p>
       </div>
 
-      <div className="w-full rounded-bl-panel rounded-br-panel rounded-tr-panel rounded-tl-btn bg-blanco p-8 shadow-lift">
+      <div className="w-full rounded-3xl bg-blanco px-5 py-6 shadow-lift lg:rounded-tl-btn lg:rounded-tr-panel lg:rounded-br-panel lg:rounded-bl-panel lg:p-8">
         <div className="pb-5">
           <h3 className="t-heading-md text-negro">{placeTitle}</h3>
         </div>
 
-        <div className="flex items-center gap-6 border-t border-linea py-5">
-          <p className="t-body-strong w-[168px] shrink-0 text-negro">
+        <div className="flex flex-col gap-2 border-t border-linea py-4 lg:flex-row lg:items-center lg:gap-6 lg:py-5">
+          <p className="t-body-strong text-negro lg:w-[168px] lg:shrink-0">
             {t('campaigns.total_label')}
           </p>
           <div className="flex flex-wrap items-baseline gap-2.5">
@@ -38,8 +38,8 @@ export function CampaignDetail({ campaign }: CampaignDetailProps) {
           </div>
         </div>
 
-        <div className="flex items-center gap-6 border-t border-linea py-5">
-          <p className="t-body-strong w-[168px] shrink-0 text-negro">
+        <div className="flex flex-col gap-2 border-t border-linea py-4 lg:flex-row lg:items-center lg:gap-6 lg:py-5">
+          <p className="t-body-strong text-negro lg:w-[168px] lg:shrink-0">
             {t('campaigns.dogs_cats')}
           </p>
           <p className="t-body-lg text-negro">
@@ -50,8 +50,8 @@ export function CampaignDetail({ campaign }: CampaignDetailProps) {
           </p>
         </div>
 
-        <div className="flex items-center gap-6 border-t border-linea py-5">
-          <p className="t-body-strong w-[168px] shrink-0 text-negro">
+        <div className="flex flex-col gap-2 border-t border-linea py-4 lg:flex-row lg:items-center lg:gap-6 lg:py-5">
+          <p className="t-body-strong text-negro lg:w-[168px] lg:shrink-0">
             {t('campaigns.males_females')}
           </p>
           <p className="t-body-lg text-negro">
@@ -62,8 +62,8 @@ export function CampaignDetail({ campaign }: CampaignDetailProps) {
           </p>
         </div>
 
-        <div className="flex items-start gap-6 border-t border-linea py-5">
-          <p className="t-body-strong w-[168px] shrink-0 text-negro">
+        <div className="flex flex-col gap-2 border-t border-linea py-4 lg:flex-row lg:items-start lg:gap-6 lg:py-5">
+          <p className="t-body-strong text-negro lg:w-[168px] lg:shrink-0">
             {t('campaigns.photos_label')}
           </p>
           <GaleriaFotos
@@ -76,14 +76,14 @@ export function CampaignDetail({ campaign }: CampaignDetailProps) {
         </div>
 
         <div className="pt-5">
-          <div className="flex flex-col items-start gap-4 rounded-card bg-amarillo p-6">
+          <div className="flex flex-col items-start gap-4 rounded-card bg-amarillo px-5 py-6 lg:p-6">
             <p className="t-body text-negro">
               <Trans
                 i18nKey="campaigns.sponsor_note"
                 components={{ strong: <strong className="t-body-strong" /> }}
               />
             </p>
-            <Button href={`#${SECTION_IDS.donate}`} variant="dark" size="md">
+            <Button href={`#${SECTION_IDS.donate}`} variant="dark" size="md" className="w-full lg:w-auto">
               {t('campaigns.go_donate')}
             </Button>
           </div>

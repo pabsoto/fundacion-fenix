@@ -7,11 +7,12 @@ import { useInstitutionalContent } from '@/hooks/useInstitutionalContent';
 
 export function Pillars() {
   const { t } = useTranslation();
-  const { text, image } = useInstitutionalContent();
+  const { text, image, visible } = useInstitutionalContent();
 
   const pillars = [
     {
       id: 'rehabilitation',
+      clave: 'pilar_rehabilitacion',
       image: image('pilar_rehabilitacion') ?? '/images/pilar-rehabilitacion.jpg',
       alt: t('pillars.pilar1_alt'),
       title: text('pilar_rehabilitacion', 'titulo'),
@@ -19,6 +20,7 @@ export function Pillars() {
     },
     {
       id: 'education',
+      clave: 'pilar_educacion',
       image: image('pilar_educacion') ?? '/images/pilar-educacion.jpg',
       alt: t('pillars.pilar2_alt'),
       title: text('pilar_educacion', 'titulo'),
@@ -26,21 +28,25 @@ export function Pillars() {
     },
     {
       id: 'sterilization',
+      clave: 'pilar_esterilizacion',
       image: image('pilar_esterilizacion') ?? '/images/pilar-esterilizacion.jpg',
       alt: t('pillars.pilar3_alt'),
       title: text('pilar_esterilizacion', 'titulo'),
       text: text('pilar_esterilizacion'),
     },
-  ];
+  ].filter((pillar) => visible(pillar.clave));
 
   return (
     <div>
+      {visible('pilares_intro') && (
       <SectionHeader
+        className="mb-8 lg:mb-12"
         title={text('pilares_intro', 'titulo')}
         subtitle={text('pilares_intro')}
       />
+      )}
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6">
         {pillars.map((pillar) => (
           <Card
             key={pillar.id}
@@ -62,10 +68,12 @@ export function Pillars() {
         ))}
       </div>
 
-      <div className="mx-auto mt-20 flex max-w-[880px] items-start gap-4">
-        <FlameIcon className="mt-1 h-9 w-9 shrink-0" />
+      {visible('pilares_futuro') && (
+      <div className="mx-auto mt-12 flex max-w-[880px] flex-col items-center gap-4 text-center lg:mt-20 lg:flex-row lg:items-start lg:text-left">
+        <FlameIcon className="h-9 w-9 shrink-0 lg:mt-1" />
         <p className="t-body-lg text-negro">{text('pilares_futuro')}</p>
       </div>
+      )}
     </div>
   );
 }

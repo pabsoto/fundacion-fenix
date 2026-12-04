@@ -478,19 +478,14 @@ describe('AdminDonationPanel', () => {
     expect(getAdminDonation).toHaveBeenCalledTimes(1);
   });
 
-  it('cierra el aviso de éxito y lo quita al volver a editar, sin perder role=status', async () => {
+  it('el aviso de éxito no tiene cierre y se quita al volver a editar', async () => {
     renderPanel();
     await screen.findByDisplayValue(donation.titular);
     fireEvent.click(screen.getByRole('button', { name: textos.guardar }));
 
     const aviso = (await screen.findByText(supuestos.guardado)).closest('[role="status"]');
     expect(aviso?.className).toContain('aviso-exito-entrar');
-    fireEvent.click(screen.getByRole('button', { name: textos.cerrarAviso }));
-    expect(aviso?.className).toContain('aviso-exito-salir');
-    expect(aviso?.getAttribute('role')).toBe('status');
-    await waitFor(() => {
-      expect(screen.queryByText(supuestos.guardado)).toBeNull();
-    });
+    expect(screen.queryByRole('button', { name: textos.cerrarAviso })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: textos.guardar }));
     expect(await screen.findByText(supuestos.guardado)).toBeTruthy();

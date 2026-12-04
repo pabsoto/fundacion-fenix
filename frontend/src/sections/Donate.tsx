@@ -26,7 +26,7 @@ function CopyRow({
   }
 
   return (
-    <div className="flex items-center justify-between gap-4">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
       <p className="t-body-strong text-negro">{label}</p>
       <div className="flex min-h-11 items-center gap-2">
         <p className="t-body text-negro">{value}</p>
@@ -52,7 +52,7 @@ function CopyRow({
 
 export function Donate() {
   const { t, i18n } = useTranslation();
-  const { text } = useInstitutionalContent();
+  const { text, visible } = useInstitutionalContent();
   const { data: whatsapp } = useWhatsAppContact();
   const donationQuery = useDonation();
   const donation = donationQuery.data ?? null;
@@ -84,13 +84,17 @@ export function Donate() {
     <div className="flex flex-col gap-12">
       <SectionHeader
         title={t('donate.title')}
-        subtitle={text('donaciones_intro', 'titulo')}
+        subtitle={visible('donaciones_intro') ? text('donaciones_intro', 'titulo') : undefined}
       />
 
       <div className="grid items-start gap-10 lg:grid-cols-[1fr_440px] lg:gap-16">
         <div className="flex flex-col gap-6">
-          <p className="t-body-lg text-negro">{text('donaciones_intro')}</p>
-          <p className="t-heading-md text-negro">{text('donaciones_agradecimiento')}</p>
+          {visible('donaciones_intro') && (
+            <p className="t-body-lg text-negro">{text('donaciones_intro')}</p>
+          )}
+          {visible('donaciones_agradecimiento') && (
+            <p className="t-heading-md text-negro">{text('donaciones_agradecimiento')}</p>
+          )}
           {whatsapp && (
             <p className="t-body text-negro">
               {t('donate.whatsapp_info')}{' '}

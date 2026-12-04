@@ -20,6 +20,8 @@ export const textosAdmin = {
     animales: 'Animales',
     donaciones: 'Donaciones',
     contenido: 'Contenido del sitio',
+    /** Barra inferior móvil (nodo 616:381). En el menú del avatar sigue el nombre largo. */
+    contenidoBarra: 'Contenido',
     salir: 'Salir',
     /** Menú del avatar (Campañas móvil, nodo 464:537). El nombre sale de la sesión. */
     rol: 'Administrador del panel',
@@ -386,6 +388,8 @@ export const textosAdmin = {
     historias: 'Historias destacadas',
     etiquetaPestanas: 'Partes del contenido del sitio',
     bloques: 'Bloques de la landing',
+    /** Selector móvil (nodo 616:395). En escritorio la lista sigue en plural. */
+    bloque: 'Bloque de la landing',
     textosDeSeccion: 'Textos de esta sección',
     visible: 'Visible',
     oculto: 'Oculto',
@@ -424,6 +428,8 @@ export const textosAdmin = {
     canalesTitulo: 'Canales de contacto',
     canalesNota:
       'Los enlaces deben empezar por https:// o mailto:. Se usan en el pie de página y en la sección Contactos.',
+    /** Secciones móvil (nodo 616:452): el marco no repite el uso en el pie. */
+    canalesNotaMovil: 'Los enlaces deben empezar por https:// o mailto:.',
     enlace: 'Enlace',
     textoVisible: 'Texto visible',
     guardarCanales: 'Guardar canales',
@@ -441,11 +447,28 @@ export const textosAdmin = {
     notaImagen: 'PNG, JPG o WebP · máx. 5 MB',
     descartarImagen: 'Descartar',
     altImagen: 'Imagen actual del bloque',
-    /**
-     * Historias destacadas. No hay frame en Figma: la lista sigue el patrón de Animales.
-     */
+    /** Historias destacadas, escritorio (nodo 604:436). */
     historiasForm: {
       nueva: 'Nueva historia',
+      botonNueva: '+ Nueva historia',
+      resumen: (total: number, visibles: number, ocultas: number) =>
+        `${cifra(total)} ${total === 1 ? 'historia' : 'historias'} · ${cifra(visibles)} ${visibles === 1 ? 'visible' : 'visibles'} · ${cifra(ocultas)} ${ocultas === 1 ? 'oculta' : 'ocultas'}`,
+      /** La cifra grande va aparte, como el resumen móvil de Animales. */
+      resumenLinea: (total: number, visibles: number, ocultas: number) =>
+        `${total === 1 ? 'historia' : 'historias'} · ${cifra(visibles)} ${visibles === 1 ? 'visible' : 'visibles'} · ${cifra(ocultas)} ${ocultas === 1 ? 'oculta' : 'ocultas'}`,
+      buscar: 'Buscar por título o animal',
+      sinResultados: (consulta: string) => `Sin resultados para «${consulta}»`,
+      limpiarBusqueda: 'Limpiar búsqueda',
+      animalDe: (nombre: string) => `Animal: ${nombre}`,
+      subtituloDetalle: (nombre: string, fecha: string) => `${nombre} · ${fecha}`,
+      autorDetalle: 'Autor',
+      sinDato: '—',
+      mostrando: (desde: number, hasta: number, total: number) =>
+        total === 0
+          ? 'Mostrando 0 historias'
+          : `Mostrando ${cifra(desde)}–${cifra(hasta)} de ${cifra(total)} ${total === 1 ? 'historia' : 'historias'}`,
+      notaEliminar:
+        'Eliminar una historia la oculta del sitio y del panel (borrado lógico); el cambio queda registrado.',
       editarTitulo: 'Editar historia',
       guardar: 'Guardar historia',
       guardarCambios: 'Guardar cambios',
@@ -459,7 +482,7 @@ export const textosAdmin = {
       autor: 'Autor (opcional)',
       fecha: 'Fecha de la historia *',
       fechaPlaceholder: 'dd / mm / aaaa',
-      foto: 'Foto (opcional)',
+      foto: 'Foto',
       notaFoto: 'JPG, PNG o WebP · máx. 5 MB',
       visible: 'Visible',
       visibleNota: 'Si está activa, la historia se muestra en el sitio.',
@@ -467,8 +490,9 @@ export const textosAdmin = {
         'Publica solo contenido autorizado por la fundación. No incluyas datos personales de adoptantes.',
       estadoVisible: 'Visible',
       estadoOculta: 'Oculta',
-      columnaTitulo: 'Título',
-      columnaAnimal: 'Animal',
+      columnaOrden: 'Orden',
+      columnaFoto: 'Foto',
+      columnaHistoria: 'Historia',
       columnaFecha: 'Fecha',
       columnaEstado: 'Estado',
       columnaAcciones: 'Acciones',

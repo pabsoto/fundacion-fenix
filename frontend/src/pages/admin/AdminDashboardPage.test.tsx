@@ -169,6 +169,9 @@ describe('AdminDashboardPage', () => {
       renderDashboard();
 
       expect(await screen.findByRole('link', { name: 'Donaciones' })).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Contenido' }).getAttribute('href')).toBe(
+        '/admin/contenido',
+      );
       expect(screen.queryByRole('link', { name: 'Contenido del sitio' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Salir' })).toBeNull();
 

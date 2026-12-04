@@ -5,12 +5,13 @@ import { storiesMock } from '@/data/stories.mock';
 import type { Story } from '@/types';
 import { Stories } from './Stories';
 
-const { estado } = vi.hoisted(() => ({
+const { estado, scrollNext } = vi.hoisted(() => ({
   estado: {
     stories: [] as Story[],
     isPending: false,
     isError: false,
   },
+  scrollNext: vi.fn(),
 }));
 
 vi.mock('@/hooks/useStories', () => ({
@@ -25,7 +26,8 @@ vi.mock('@/hooks/useCarousel', () => ({
   useCarousel: () => ({
     emblaRef: vi.fn(),
     scrollPrev: vi.fn(),
-    scrollNext: vi.fn(),
+    scrollNext,
+    scrollTo: vi.fn(),
     canPrev: false,
     canNext: true,
   }),
@@ -57,6 +59,8 @@ afterEach(() => {
   estado.stories = [];
   estado.isPending = false;
   estado.isError = false;
+  scrollNext.mockClear();
+  vi.useRealTimers();
   void i18n.changeLanguage('es');
 });
 
@@ -120,6 +124,31 @@ describe('Stories según la cantidad', () => {
     expect(carrusel.container.querySelector('.grid')).toBeNull();
     expect(botonAnterior()).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ver más historias' })).toBeTruthy();
+  });
+
+  it('abre la historia completa en un panel y lo cierra con Escape', async () => {
+    estado.stories = [historia(1, { text: { es: 'Texto largo de la historia', en: 'Long story text' } })];
+    await i18n.changeLanguage('es');
+    render(<Stories />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Conocer historia completa →' }));
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(screen.getAllByText('Texto largo de la historia').length).toBeGreaterThan(1);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('con más de 3 historias el carrusel avanza solo', async () => {
+    vi.useFakeTimers();
+    estado.stories = historias(4);
+    await i18n.changeLanguage('es');
+    render(<Stories />);
+
+    expect(scrollNext).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(12_000);
+    expect(scrollNext).toHaveBeenCalledTimes(1);
   });
 
   it('con 7 historias sigue en el carrusel', async () => {

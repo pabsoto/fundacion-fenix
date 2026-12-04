@@ -20,7 +20,7 @@ export function Paginacion({
   if (totalPaginas <= 1) return null;
 
   return (
-    <nav aria-label={textos.etiqueta} className="flex shrink-0 items-center gap-3">
+    <nav aria-label={textos.etiqueta} className="flex shrink-0 flex-wrap items-center justify-center gap-3">
       <BotonPildora
         variante="ghost"
         className="gap-1.5"

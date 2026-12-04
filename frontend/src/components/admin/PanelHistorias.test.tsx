@@ -112,7 +112,7 @@ describe('PanelHistorias', () => {
     render(<PanelHistorias />)
     expect(screen.getByText('Cargando…')).toBeTruthy()
     expect(await screen.findByText('Aún no hay historias')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Nueva historia' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '+ Nueva historia' })).toBeTruthy()
 
     cleanup()
     vi.mocked(listarHistorias).mockRejectedValueOnce(new Error('red')).mockResolvedValueOnce([])
@@ -124,8 +124,20 @@ describe('PanelHistorias', () => {
 
   it('crea y edita una historia', async () => {
     render(<PanelHistorias />)
-    await screen.findByText('Luna encontró un hogar')
-    fireEvent.click(screen.getByRole('button', { name: 'Nueva historia' }))
+    expect((await screen.findAllByText('Luna encontró un hogar')).length).toBeGreaterThan(0)
+    expect(screen.getByRole('heading', { name: 'Luna encontró un hogar' })).toBeTruthy()
+    expect(screen.getByText('Texto de la historia.')).toBeTruthy()
+    expect(screen.getByText('Familia Quispe')).toBeTruthy()
+    fireEvent.click(screen.getByText('Max sigue en casa'))
+    expect(screen.getByRole('heading', { name: 'Max sigue en casa' })).toBeTruthy()
+    expect(screen.getByText('2 historias · 1 visible · 1 oculta')).toBeTruthy()
+    expect(screen.getByText('Animal: Luna')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Eliminar una historia la oculta del sitio y del panel (borrado lógico); el cambio queda registrado.',
+      ),
+    ).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '+ Nueva historia' }))
     llenar({ titulo: 'Historia nueva' })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar historia' }))
 
@@ -159,7 +171,7 @@ describe('PanelHistorias', () => {
 
   it('oculta sin confirmación y elimina solo después de confirmar', async () => {
     render(<PanelHistorias />)
-    await screen.findByText('Luna encontró un hogar')
+    expect((await screen.findAllByText('Luna encontró un hogar')).length).toBeGreaterThan(0)
 
     fireEvent.click(screen.getByRole('button', { name: 'Ocultar «Luna encontró un hogar»' }))
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -184,9 +196,47 @@ describe('PanelHistorias', () => {
     await waitFor(() => expect(eliminarHistoria).toHaveBeenCalledWith('h2'))
   })
 
+  it('pagina de 10 en 10 y deja el resto en la página siguiente', async () => {
+    const lista = Array.from({ length: 11 }, (_, indice) =>
+      historia({
+        id: `h${indice}`,
+        tituloEs: `Historia ${indice + 1}`,
+        animalNombre: `Animal ${indice}`,
+      }),
+    )
+    vi.mocked(listarHistorias).mockResolvedValue(lista)
+    render(<PanelHistorias />)
+    expect((await screen.findAllByText('Historia 1')).length).toBeGreaterThan(0)
+    expect(screen.queryByText('Historia 11')).toBeNull()
+    expect(screen.getByText('Página 1 de 2')).toBeTruthy()
+    expect(screen.getByText('Mostrando 1–10 de 11 historias')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect((await screen.findAllByText('Historia 11')).length).toBeGreaterThan(0)
+    expect(screen.queryByText('Historia 1')).toBeNull()
+    expect(screen.getByText('Página 2 de 2')).toBeTruthy()
+  })
+
+  it('busca por título o animal y permite limpiar', async () => {
+    render(<PanelHistorias />)
+    expect((await screen.findAllByText('Luna encontró un hogar')).length).toBeGreaterThan(0)
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar por título o animal' }), {
+      target: { value: 'Max' },
+    })
+    expect(screen.queryByText('Luna encontró un hogar')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Max sigue en casa' })).toBeTruthy()
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar por título o animal' }), {
+      target: { value: 'nadie' },
+    })
+    expect(screen.getByText('Sin resultados para «nadie»')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar búsqueda' }))
+    expect((await screen.findAllByText('Luna encontró un hogar')).length).toBeGreaterThan(0)
+  })
+
   it('reordena con subir y bajar', async () => {
     render(<PanelHistorias />)
-    await screen.findByText('Luna encontró un hogar')
+    expect((await screen.findAllByText('Luna encontró un hogar')).length).toBeGreaterThan(0)
     expect(
       (screen.getByRole('button', { name: 'Subir «Luna encontró un hogar»' }) as HTMLButtonElement)
         .disabled,
@@ -214,8 +264,8 @@ describe('PanelHistorias', () => {
 
   it('no guarda si faltan obligatorios o la foto no es válida', async () => {
     render(<PanelHistorias />)
-    await screen.findByRole('button', { name: 'Nueva historia' })
-    fireEvent.click(screen.getByRole('button', { name: 'Nueva historia' }))
+    await screen.findByRole('button', { name: '+ Nueva historia' })
+    fireEvent.click(screen.getByRole('button', { name: '+ Nueva historia' }))
     fireEvent.click(screen.getByRole('button', { name: 'Guardar historia' }))
     expect((await screen.findAllByText('Completa este campo.')).length).toBeGreaterThan(0)
     expect(guardarHistoria).not.toHaveBeenCalled()
@@ -246,8 +296,8 @@ describe('PanelHistorias', () => {
 
   it('actualiza la vista previa en español e inglés y encaja fotos verticales y horizontales', async () => {
     render(<PanelHistorias />)
-    await screen.findByRole('button', { name: 'Nueva historia' })
-    fireEvent.click(screen.getByRole('button', { name: 'Nueva historia' }))
+    await screen.findByRole('button', { name: '+ Nueva historia' })
+    fireEvent.click(screen.getByRole('button', { name: '+ Nueva historia' }))
     llenar({ titulo: 'Título en vivo', title: 'Live title', animal: 'Luna' })
     fireEvent.change(screen.getByLabelText('Autor (opcional)'), { target: { value: 'Ana' } })
 
@@ -281,6 +331,39 @@ describe('PanelHistorias', () => {
     })
   })
 
+  it('en móvil abre la ficha y esconde las acciones hasta desplegarla', async () => {
+    const original = window.matchMedia
+    window.matchMedia = ((consulta: string) => ({
+      matches: consulta.includes('48rem'),
+      media: consulta,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+    })) as typeof window.matchMedia
+
+    try {
+      render(<PanelHistorias />)
+      expect(await screen.findByRole('button', { name: 'Nueva historia' })).toBeTruthy()
+      expect(await screen.findByText('Familia Quispe')).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Ocultar «Luna encontró un hogar»' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Mostrar «Max sigue en casa»' })).toBeNull()
+
+      fireEvent.click(screen.getByRole('button', { name: /Max sigue en casa/ }))
+      expect(screen.getByRole('button', { name: 'Mostrar «Max sigue en casa»' })).toBeTruthy()
+      expect(screen.queryByText('Familia Quispe')).toBeNull()
+
+      const resumen = screen.getByRole('button', { name: /historias · 1 visible · 1 oculta/ })
+      expect(resumen.getAttribute('aria-expanded')).toBe('false')
+      fireEvent.click(resumen)
+      expect(resumen.getAttribute('aria-expanded')).toBe('true')
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
   it('reintenta la foto sin volver a guardar la historia', async () => {
     const archivo = new File(['jpg'], 'luna.jpg', { type: 'image/jpeg' })
     vi.mocked(guardarHistoria).mockResolvedValueOnce({
@@ -295,8 +378,8 @@ describe('PanelHistorias', () => {
     })
 
     render(<PanelHistorias />)
-    await screen.findByRole('button', { name: 'Nueva historia' })
-    fireEvent.click(screen.getByRole('button', { name: 'Nueva historia' }))
+    await screen.findByRole('button', { name: '+ Nueva historia' })
+    fireEvent.click(screen.getByRole('button', { name: '+ Nueva historia' }))
     llenar({})
     const input = document.querySelector('input[type="file"]') as HTMLInputElement
     fireEvent.change(input, { target: { files: [archivo] } })

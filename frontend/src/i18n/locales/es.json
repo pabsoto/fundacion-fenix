@@ -130,6 +130,8 @@
     "place": "{{place}}, {{city}}",
     "years_label": "Filtrar por año",
     "list_label": "Lista de jornadas",
+    "open_list": "Abrir la lista de jornadas",
+    "close_list": "Cerrar la lista de jornadas",
     "photo_alt": "{{place}} foto {{number}}"
     ,"loading": "Consultando las campañas registradas…",
     "error": "No fue posible consultar las campañas en este momento."
@@ -165,6 +167,8 @@
     "eyebrow": "Historias destacadas",
     "title": "Historias que transforman vidas",
     "read_more": "Conocer historia completa →",
+    "dialog_label": "Historia completa",
+    "close": "Cerrar historia",
     "by_author": "Por {{author}}",
     "photo_placeholder": "Foto · Mascota",
     "prev": "Ver historias anteriores",

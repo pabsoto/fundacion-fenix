@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { BotonPildora } from '@/components/admin/ui/BotonPildora'
 import { CampoTexto } from '@/components/admin/ui/CampoTexto'
@@ -8,8 +9,11 @@ import { MarcaEstado } from '@/components/admin/ui/MarcaEstado'
 import { ModalAdmin } from '@/components/admin/ui/ModalAdmin'
 import { ReemplazarImagen } from '@/components/admin/ui/ReemplazarImagen'
 import { textosAdmin } from '@/content/textos-admin'
+import { useVistaAntesDeEscritorio, useVistaMovil } from '@/hooks/useVistaMovil'
+import { cn } from '@/lib/cn'
 import {
   bloqueMuestraImagen,
+  bloqueUsaTitulo,
   nombreBloque,
   validarBloque,
   type BorradorBloque,
@@ -23,6 +27,11 @@ import {
   type ActualizarContenido,
   type ContenidoInstitucionalAdmin,
 } from '@/services/admin/contenido.service'
+
+/** Misma salida que el aviso de Donaciones: visible, luego se desvanece. */
+const AVISO_VISIBLE_MS = 5000
+const AVISO_ENTRADA_MS = 280
+const AVISO_SALIDA_MS = 240
 
 type EditorSeccionesProps = {
   salidaPendiente: boolean
@@ -41,10 +50,11 @@ function desde(bloque: ContenidoInstitucionalAdmin): BorradorBloque {
   }
 }
 
-function aPayload(borrador: BorradorBloque): ActualizarContenido {
+function aPayload(borrador: BorradorBloque, clave: string): ActualizarContenido {
+  const usaTitulo = bloqueUsaTitulo(clave)
   return {
-    tituloEs: borrador.tituloEs.trim(),
-    tituloEn: borrador.tituloEn.trim(),
+    tituloEs: usaTitulo ? borrador.tituloEs.trim() : null,
+    tituloEn: usaTitulo ? borrador.tituloEn.trim() : null,
     textoEs: borrador.textoEs.trim(),
     textoEn: borrador.textoEn.trim(),
     visible: borrador.visible,
@@ -52,10 +62,11 @@ function aPayload(borrador: BorradorBloque): ActualizarContenido {
 }
 
 function textoDistinto(borrador: BorradorBloque, bloque: ContenidoInstitucionalAdmin): boolean {
-  const payload = aPayload(borrador)
+  const payload = aPayload(borrador, bloque.clave)
+  const usaTitulo = bloqueUsaTitulo(bloque.clave)
   return (
-    payload.tituloEs !== (bloque.tituloEs ?? '').trim() ||
-    payload.tituloEn !== (bloque.tituloEn ?? '').trim() ||
+    payload.tituloEs !== (usaTitulo ? (bloque.tituloEs ?? '').trim() : null) ||
+    payload.tituloEn !== (usaTitulo ? (bloque.tituloEn ?? '').trim() : null) ||
     payload.textoEs !== (bloque.textoEs ?? '').trim() ||
     payload.textoEn !== (bloque.textoEn ?? '').trim() ||
     payload.visible !== bloque.visible
@@ -77,14 +88,46 @@ function fechaCorta(iso: string): string {
   return textosAdmin.donaciones.fechaCorta(dia, nombre, anio)
 }
 
+function ChipIdioma({
+  activo,
+  children,
+  onClick,
+  compacto = false,
+}: {
+  activo: boolean
+  children: React.ReactNode
+  onClick: () => void
+  compacto?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={activo}
+      className={cn(
+        't-chip inline-flex items-center justify-center rounded-pill',
+        compacto
+          ? 'min-h-10 px-4'
+          : 'min-h-(--size-toque-admin) flex-1 px-3.5',
+        activo ? 'bg-negro text-crema' : 'border border-linea text-negro',
+      )}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  )
+}
+
 export function EditorSecciones({
   salidaPendiente,
   onCambioSucio,
   onCancelarSalida,
   onConfirmarSalida,
 }: EditorSeccionesProps) {
+  const movil = useVistaMovil()
+  const apilar = useVistaAntesDeEscritorio()
   const textos = textosAdmin.contenido
   const queryClient = useQueryClient()
+  const selectorRef = useRef<HTMLDivElement>(null)
   const bloquesQuery = useQuery({
     queryKey: ['admin-contenido'],
     queryFn: listarContenido,
@@ -98,8 +141,12 @@ export function EditorSecciones({
   const [errorGuardado, setErrorGuardado] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
+  const [toastSaliendo, setToastSaliendo] = useState(false)
+  const [marcaToast, setMarcaToast] = useState(0)
   const [pendiente, setPendiente] = useState<string | null>(null)
   const [idioma, setIdioma] = useState<'es' | 'en'>('es')
+  const [idiomaCampos, setIdiomaCampos] = useState<'es' | 'en'>('es')
+  const [selectorAbierto, setSelectorAbierto] = useState(false)
   const [vista, setVista] = useState<{ archivo: File | null; url: string | null }>({
     archivo: null,
     url: null,
@@ -139,10 +186,41 @@ export function EditorSecciones({
   }, [onCambioSucio, sucio])
 
   useEffect(() => {
-    if (!toast) return
-    const timer = window.setTimeout(() => setToast(null), 4000)
+    if (!toast || toastSaliendo) return
+    const timer = window.setTimeout(() => setToastSaliendo(true), AVISO_VISIBLE_MS)
     return () => window.clearTimeout(timer)
-  }, [toast])
+  }, [toast, marcaToast, toastSaliendo])
+
+  useEffect(() => {
+    if (!toastSaliendo) return
+    const timer = window.setTimeout(() => {
+      setToast(null)
+      setToastSaliendo(false)
+    }, AVISO_SALIDA_MS)
+    return () => window.clearTimeout(timer)
+  }, [toastSaliendo])
+
+  function anunciarGuardado() {
+    setToast(textosAdmin.supuestos.guardado)
+    setToastSaliendo(false)
+    setMarcaToast((marca) => marca + 1)
+  }
+
+  useEffect(() => {
+    if (!selectorAbierto) return
+    function fuera(event: MouseEvent) {
+      if (!selectorRef.current?.contains(event.target as Node)) setSelectorAbierto(false)
+    }
+    function tecla(event: KeyboardEvent) {
+      if (event.key === 'Escape') setSelectorAbierto(false)
+    }
+    document.addEventListener('mousedown', fuera)
+    document.addEventListener('keydown', tecla)
+    return () => {
+      document.removeEventListener('mousedown', fuera)
+      document.removeEventListener('keydown', tecla)
+    }
+  }, [selectorAbierto])
 
   useEffect(() => {
     const url = vista.url
@@ -184,9 +262,15 @@ export function EditorSecciones({
 
   async function guardar() {
     if (guardando || !bloque || !draft || !sucio) return
-    const validacion = validarBloque(draft)
+    const validacion = validarBloque(draft, bloque.clave)
     if (validacion) {
       setErrores(validacion)
+      if (apilar) {
+        const espanol = Boolean(validacion.tituloEs || validacion.textoEs)
+        const ingles = Boolean(validacion.tituloEn || validacion.textoEn)
+        if (ingles && !espanol) setIdiomaCampos('en')
+        if (espanol && !ingles) setIdiomaCampos('es')
+      }
       return
     }
     setErrores({})
@@ -196,7 +280,7 @@ export function EditorSecciones({
     try {
       let actual = bloque
       if (textoDistinto(draft, bloque)) {
-        actual = await actualizarContenido(bloque.clave, aPayload(draft))
+        actual = await actualizarContenido(bloque.clave, aPayload(draft, bloque.clave))
         integrar(actual)
       }
       if (archivo) {
@@ -204,12 +288,12 @@ export function EditorSecciones({
           actual = await reemplazarImagenContenido(bloque.clave, archivo)
           integrar(actual)
           setArchivo(null)
-          setToast(textosAdmin.supuestos.guardado)
+          anunciarGuardado()
         } catch {
           setAvisoImagen(true)
         }
       } else {
-        setToast(textosAdmin.supuestos.guardado)
+        anunciarGuardado()
       }
     } catch (error) {
       setErrorGuardado(
@@ -235,9 +319,287 @@ export function EditorSecciones({
   const muestraImagen = bloque ? bloqueMuestraImagen(bloque) : false
   const srcVista = vista.url ?? bloque?.imagenUrl ?? null
 
+  const camposEs = idiomaCampos === 'es'
+
   return (
+    <>
+    {apilar && bloque && draft && grupo ? (
+      <div className="flex w-full min-w-0 flex-col gap-4">
+        <div ref={selectorRef} className="relative">
+          <button
+            type="button"
+            aria-expanded={selectorAbierto}
+            aria-controls="selector-bloques"
+            className="border-linea flex w-full items-center gap-3 rounded-card border bg-blanco py-3 pr-3 pl-4 text-left"
+            onClick={() => setSelectorAbierto((abierto) => !abierto)}
+          >
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="t-eyebrow text-texto-secundario">{textos.bloque}</span>
+              <span className="t-nav text-negro truncate font-semibold">{textos.grupos[grupo.id]}</span>
+            </span>
+            <span className="shrink-0">
+              <MarcaEstado activo={grupo.bloques.some((parte) => parte.visible)}>
+                {grupo.bloques.every((parte) => parte.visible)
+                  ? textos.visible
+                  : grupo.bloques.some((parte) => parte.visible)
+                    ? textos.parcial
+                    : textos.oculto}
+              </MarcaEstado>
+            </span>
+            <ChevronDown
+              className={cn('size-5 shrink-0 text-negro', selectorAbierto && 'rotate-180')}
+              aria-hidden="true"
+            />
+          </button>
+          {selectorAbierto ? (
+            <div
+              id="selector-bloques"
+              role="listbox"
+              aria-label={textos.bloque}
+              className="border-linea absolute z-20 mt-2 flex w-full flex-col gap-1 rounded-card border bg-blanco p-2 shadow-desplegable-admin"
+            >
+              {grupos.map((item) => {
+                const seleccionado = item.id === grupo.id
+                const visibles = item.bloques.filter((parte) => parte.visible).length
+                const estado =
+                  visibles === item.bloques.length ? 'visible' : visibles === 0 ? 'oculto' : 'parcial'
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="option"
+                    aria-selected={seleccionado}
+                    className={
+                      seleccionado
+                        ? 'bg-crema-tono flex min-h-12 w-full items-center justify-between gap-2 rounded-btn px-3.5 py-2 text-left'
+                        : 'flex min-h-12 w-full items-center justify-between gap-2 rounded-btn px-3.5 py-2 text-left'
+                    }
+                    onClick={() => {
+                      setSelectorAbierto(false)
+                      elegirGrupo(item.id)
+                    }}
+                  >
+                    <span className={seleccionado ? 't-nav min-w-0 font-semibold' : 't-nav min-w-0'}>
+                      {textos.grupos[item.id]}
+                    </span>
+                    <MarcaEstado activo={estado !== 'oculto'}>
+                      {estado === 'visible'
+                        ? textos.visible
+                        : estado === 'oculto'
+                          ? textos.oculto
+                          : textos.parcial}
+                    </MarcaEstado>
+                  </button>
+                )
+              })}
+            </div>
+          ) : null}
+        </div>
+
+        <Card radius="admin" elevated="panel" className="flex flex-col gap-4 px-4 py-5">
+          <form
+            className="flex flex-col gap-4 [&_textarea]:h-(--spacing-area-contenido-movil)"
+            onSubmit={(event) => {
+              event.preventDefault()
+              void guardar()
+            }}
+          >
+            <h2 className="t-heading-card text-negro">{textos.grupos[grupo.id]}</h2>
+            {grupo.bloques.length > 1 ? (
+              <div className="flex flex-col gap-1" aria-label={textos.textosDeSeccion}>
+                <p className="t-eyebrow text-texto-secundario">{textos.textosDeSeccion}</p>
+                {grupo.bloques.map((item) => {
+                  const activo = item.clave === bloque.clave
+                  return (
+                    <button
+                      key={item.clave}
+                      type="button"
+                      aria-pressed={activo}
+                      className={
+                        activo
+                          ? 'bg-crema-tono flex min-h-12 w-full items-center justify-between gap-2 rounded-btn px-3.5 text-left'
+                          : 'flex min-h-12 w-full items-center justify-between gap-2 rounded-btn px-3.5 text-left'
+                      }
+                      onClick={() => elegir(item.clave)}
+                    >
+                      <span className={activo ? 't-nav min-w-0 truncate font-semibold' : 't-nav min-w-0 truncate'}>
+                        {nombreBloque(item)}
+                      </span>
+                      <MarcaEstado activo={item.visible}>
+                        {item.visible ? textos.visible : textos.oculto}
+                      </MarcaEstado>
+                    </button>
+                  )
+                })}
+              </div>
+            ) : null}
+            <Interruptor
+              id={`visible-${bloque.clave}`}
+              etiqueta={textos.mostrar}
+              nota={textos.mostrarNota}
+              activo={draft.visible}
+              onChange={(visible) => {
+                setDraft({ ...draft, visible })
+                setErrorGuardado(null)
+              }}
+            />
+            <div className="flex gap-2" role="group" aria-label={textos.espanol}>
+              <ChipIdioma activo={camposEs} onClick={() => setIdiomaCampos('es')}>
+                {textos.espanol}
+              </ChipIdioma>
+              <ChipIdioma activo={!camposEs} onClick={() => setIdiomaCampos('en')}>
+                {textos.ingles}
+              </ChipIdioma>
+            </div>
+            {camposEs ? (
+              <>
+                {bloqueUsaTitulo(bloque.clave) ? (
+                <CampoTexto
+                  id={`titulo-es-${bloque.clave}`}
+                  etiqueta={textos.campoTitulo}
+                  valor={draft.tituloEs}
+                  error={errores.tituloEs}
+                  idioma="es"
+                  toque
+                  onChange={(tituloEs) => {
+                    setDraft({ ...draft, tituloEs })
+                    setErrores((actual) => ({ ...actual, tituloEs: undefined }))
+                  }}
+                />
+                ) : null}
+                <CampoTexto
+                  id={`texto-es-${bloque.clave}`}
+                  etiqueta={textos.campoTexto}
+                  valor={draft.textoEs}
+                  error={errores.textoEs}
+                  idioma="es"
+                  multilinea
+                  toque
+                  onChange={(textoEs) => {
+                    setDraft({ ...draft, textoEs })
+                    setErrores((actual) => ({ ...actual, textoEs: undefined }))
+                  }}
+                />
+              </>
+            ) : (
+              <>
+                {bloqueUsaTitulo(bloque.clave) ? (
+                <CampoTexto
+                  id={`titulo-en-${bloque.clave}`}
+                  etiqueta={textos.campoTituloEn}
+                  valor={draft.tituloEn}
+                  error={errores.tituloEn}
+                  idioma="en"
+                  toque
+                  onChange={(tituloEn) => {
+                    setDraft({ ...draft, tituloEn })
+                    setErrores((actual) => ({ ...actual, tituloEn: undefined }))
+                  }}
+                />
+                ) : null}
+                <CampoTexto
+                  id={`texto-en-${bloque.clave}`}
+                  etiqueta={textos.campoTextoEn}
+                  valor={draft.textoEn}
+                  error={errores.textoEn}
+                  idioma="en"
+                  multilinea
+                  toque
+                  onChange={(textoEn) => {
+                    setDraft({ ...draft, textoEn })
+                    setErrores((actual) => ({ ...actual, textoEn: undefined }))
+                  }}
+                />
+              </>
+            )}
+            {muestraImagen ? (
+              <div className="flex flex-col gap-2.5">
+                <p className="t-chip text-negro">{textos.imagen}</p>
+                <ReemplazarImagen
+                  compacto
+                  src={bloque.imagenUrl}
+                  archivo={archivo}
+                  onArchivo={(nuevo) => {
+                    setArchivo(nuevo)
+                    setAvisoImagen(false)
+                  }}
+                />
+              </div>
+            ) : null}
+            <div className="flex gap-3">
+              <BotonPildora
+                variante="ghost"
+                className="h-(--size-control-admin) min-w-0 flex-1"
+                disabled={!sucio || guardando}
+                onClick={descartar}
+              >
+                {textos.descartar}
+              </BotonPildora>
+              <BotonPildora
+                type="submit"
+                className="h-(--size-control-admin) min-w-0 flex-1"
+                disabled={!sucio || guardando}
+                aria-busy={guardando}
+              >
+                {guardando ? textosAdmin.supuestos.guardando : textos.guardar}
+              </BotonPildora>
+            </div>
+            {errorGuardado ? (
+              <p className="t-small text-red-700" role="alert">
+                {errorGuardado}
+              </p>
+            ) : null}
+            {avisoImagen ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="t-small text-red-700" role="alert">
+                  {textos.imagenNoSubio}
+                </p>
+                <BotonPildora variante="ghost" disabled={guardando} onClick={() => void guardar()}>
+                  {textosAdmin.supuestos.reintentar}
+                </BotonPildora>
+              </div>
+            ) : null}
+          </form>
+        </Card>
+
+        <Card radius="admin" elevated="panel" className="flex flex-col gap-4 px-4 py-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="t-eyebrow text-texto-secundario">{textos.vista}</p>
+            <div className="flex gap-1.5" role="group" aria-label={textos.vista}>
+              <ChipIdioma compacto activo={idioma === 'es'} onClick={() => setIdioma('es')}>
+                {textos.idiomaEs}
+              </ChipIdioma>
+              <ChipIdioma compacto activo={idioma === 'en'} onClick={() => setIdioma('en')}>
+                {textos.idiomaEn}
+              </ChipIdioma>
+            </div>
+          </div>
+          <div className="bg-crema-tono flex flex-col gap-3.5 rounded-admin px-4 py-5">
+            {draft.visible ? (
+              <>
+                {muestraImagen ? (
+                  <div className="h-(--size-previa-contenido-movil) overflow-hidden rounded-btn bg-blanco">
+                    {srcVista ? <img src={srcVista} alt="" className="size-full object-cover" /> : null}
+                  </div>
+                ) : null}
+                {bloqueUsaTitulo(bloque.clave) && tituloVista ? (
+                  <p className="t-heading-card text-negro whitespace-pre-wrap">{tituloVista}</p>
+                ) : null}
+                <p className="t-body text-negro whitespace-pre-wrap">{textoVista}</p>
+              </>
+            ) : (
+              <p className="t-body text-negro">{textos.mostrarNota}</p>
+            )}
+          </div>
+          {draft.visible ? (
+          <p className="t-small text-texto-secundario">
+            {idioma === 'en' ? textos.vistaNotaEn : textos.vistaNota}
+          </p>
+          ) : null}
+        </Card>
+      </div>
+    ) : (
     <Card radius="admin" elevated="panel" className="flex w-full min-w-0 items-stretch overflow-hidden">
-      {/* TODO(responsive): el Figma no tiene móvil; esta fila es el escritorio. */}
       {bloquesQuery.isPending ? (
         <div className="flex w-full flex-col gap-3 p-6" role="status" aria-label={textosAdmin.supuestos.cargando}>
           <div className="bg-crema-tono h-4 w-40 animate-pulse rounded-btn" />
@@ -351,6 +713,7 @@ export function EditorSecciones({
             <div className="flex items-start gap-5">
               <div className="flex min-w-0 flex-1 flex-col gap-4">
                 <p className="t-small font-semibold text-negro">{textos.espanol}</p>
+                {bloqueUsaTitulo(bloque.clave) ? (
                 <CampoTexto
                   id={`titulo-es-${bloque.clave}`}
                   etiqueta={textos.campoTitulo}
@@ -362,6 +725,7 @@ export function EditorSecciones({
                     setErrores((actual) => ({ ...actual, tituloEs: undefined }))
                   }}
                 />
+                ) : null}
                 <CampoTexto
                   id={`texto-es-${bloque.clave}`}
                   etiqueta={textos.campoTexto}
@@ -377,6 +741,7 @@ export function EditorSecciones({
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-4">
                 <p className="t-small font-semibold text-negro">{textos.ingles}</p>
+                {bloqueUsaTitulo(bloque.clave) ? (
                 <CampoTexto
                   id={`titulo-en-${bloque.clave}`}
                   etiqueta={textos.campoTituloEn}
@@ -388,6 +753,7 @@ export function EditorSecciones({
                     setErrores((actual) => ({ ...actual, tituloEn: undefined }))
                   }}
                 />
+                ) : null}
                 <CampoTexto
                   id={`texto-en-${bloque.clave}`}
                   etiqueta={textos.campoTextoEn}
@@ -476,22 +842,34 @@ export function EditorSecciones({
               </button>
             </div>
             <div className="bg-crema-tono flex flex-col gap-3.5 rounded-admin p-5">
-              {muestraImagen ? (
-                <div className="bg-crema-tono h-32 overflow-hidden rounded-btn">
-                  {srcVista ? (
-                    <img src={srcVista} alt="" className="size-full object-cover" />
+              {draft.visible ? (
+                <>
+                  {muestraImagen ? (
+                    <div className="bg-crema-tono h-32 overflow-hidden rounded-btn">
+                      {srcVista ? (
+                        <img src={srcVista} alt="" className="size-full object-cover" />
+                      ) : null}
+                    </div>
                   ) : null}
-                </div>
-              ) : null}
-              <p className="t-heading-card text-negro whitespace-pre-wrap">{tituloVista}</p>
-              <p className="t-body text-negro whitespace-pre-wrap">{textoVista}</p>
+                  {bloqueUsaTitulo(bloque.clave) && tituloVista ? (
+                  <p className="t-heading-card text-negro whitespace-pre-wrap">{tituloVista}</p>
+                ) : null}
+                  <p className="t-body text-negro whitespace-pre-wrap">{textoVista}</p>
+                </>
+              ) : (
+                <p className="t-body text-negro">{textos.mostrarNota}</p>
+              )}
             </div>
+            {draft.visible ? (
             <p className="t-small text-texto-secundario">
               {idioma === 'en' ? textos.vistaNotaEn : textos.vistaNota}
             </p>
+            ) : null}
           </aside>
         </>
       )}
+    </Card>
+    )}
 
       {modalAbierto ? (
         <ModalAdmin
@@ -522,12 +900,20 @@ export function EditorSecciones({
 
       {toast ? (
         <p
+          key={marcaToast}
           role="status"
-          className="t-nav bg-negro text-crema fixed bottom-6 left-1/2 -translate-x-1/2 rounded-pill px-5 py-3"
+          className={cn(
+            'aviso-exito t-nav bg-negro text-crema fixed left-1/2 z-30 rounded-pill px-5 py-3',
+            movil
+              ? 'bottom-[calc(var(--spacing-contenido-bajo-barra)+env(safe-area-inset-bottom,0px))]'
+              : 'bottom-6',
+            toastSaliendo ? 'aviso-exito-salir' : 'aviso-exito-entrar',
+          )}
+          style={{ animationDuration: `${toastSaliendo ? AVISO_SALIDA_MS : AVISO_ENTRADA_MS}ms` }}
         >
           {toast}
         </p>
       ) : null}
-    </Card>
+    </>
   )
 }

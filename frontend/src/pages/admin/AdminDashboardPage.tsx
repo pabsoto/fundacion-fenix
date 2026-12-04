@@ -15,9 +15,10 @@ const PESTANAS_BARRA = [
   { to: '/admin/campanas', end: false, label: textosAdmin.nav.campanas, icono: Calendar },
   { to: '/admin/animales', end: false, label: textosAdmin.nav.animales, icono: PawPrint },
   { to: '/admin/donaciones', end: false, label: textosAdmin.nav.donaciones, icono: Heart },
+  { to: '/admin/contenido', end: false, label: textosAdmin.nav.contenidoBarra, icono: Link2 },
 ] as const;
 
-/** En móvil vive en el menú del avatar: el nombre no cabe en la barra de cuatro. */
+/** En el menú del avatar conserva el nombre largo. La barra usa «Contenido». */
 const PESTANA_CONTENIDO = {
   to: '/admin/contenido',
   end: false,
@@ -25,7 +26,9 @@ const PESTANA_CONTENIDO = {
   icono: Link2,
 } as const;
 
-const PESTANAS_ESCRITORIO = [...PESTANAS_BARRA, PESTANA_CONTENIDO] as const;
+const PESTANAS_ESCRITORIO = PESTANAS_BARRA.map((pestana) =>
+  pestana.to === PESTANA_CONTENIDO.to ? { ...pestana, label: PESTANA_CONTENIDO.label } : pestana,
+);
 
 const ENFOCABLES =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';

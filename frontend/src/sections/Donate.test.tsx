@@ -4,7 +4,7 @@ import i18n from '@/i18n';
 import { Donate } from './Donate';
 
 vi.mock('@/hooks/useInstitutionalContent', () => ({
-  useInstitutionalContent: () => ({ text: () => 'Contenido institucional' }),
+  useInstitutionalContent: () => ({ text: () => 'Contenido institucional', visible: () => true }),
 }));
 
 vi.mock('@/hooks/useWhatsAppContact', () => ({

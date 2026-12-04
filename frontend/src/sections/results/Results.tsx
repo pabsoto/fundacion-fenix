@@ -6,10 +6,11 @@ import { DemoBadge } from '@/components/ui/DemoBadge';
 import { DEMO_SHOWCASE } from '@/lib/demo';
 
 export function Results() {
-  const { text } = useInstitutionalContent();
+  const { text, visible } = useInstitutionalContent();
 
   return (
-    <div className="flex flex-col gap-20">
+    <div className="flex flex-col gap-14 lg:gap-20">
+      {visible('resultados_intro') && (
       <div className="flex flex-col items-center gap-4">
         {DEMO_SHOWCASE && <DemoBadge />}
         <SectionHeader
@@ -17,6 +18,7 @@ export function Results() {
           subtitle={text('resultados_intro')}
         />
       </div>
+      )}
       <ResultsOverview />
       <Stories />
     </div>
