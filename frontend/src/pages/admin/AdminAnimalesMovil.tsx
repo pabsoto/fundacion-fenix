@@ -9,6 +9,7 @@ import {
   MapPin,
   Mars,
   PawPrint,
+  Phone,
   Plus,
   User,
   Venus,
@@ -24,6 +25,7 @@ import {
   type Sexo,
 } from '@/types/admin';
 import { BotonPildora } from '@/components/admin/ui/BotonPildora';
+import { EnlaceTelefono } from '@/components/admin/ui/EnlaceTelefono';
 import { etiquetaDeAmpliacion, FotoMarco, FotosConVisor } from '@/components/admin/ui/FotoMarco';
 import { SearchInput } from '@/components/admin/ui/SearchInput';
 import { ChipFiltro } from '@/components/admin/ui/ChipFiltro';
@@ -427,6 +429,18 @@ export function AdminAnimalesMovil({
                           valor={animal.direccionAdoptante ?? textos.sinAdoptante}
                           divisor={false}
                         />
+                        <Fila
+                          icono={<Phone className={icono} aria-hidden="true" />}
+                          etiqueta={textos.telefono}
+                          valor={
+                            animal.telefonoAdoptante ? (
+                              <EnlaceTelefono telefono={animal.telefonoAdoptante} />
+                            ) : (
+                              textos.sinAdoptante
+                            )
+                          }
+                          divisor={false}
+                        />
                       </>
                     ) : null}
                   </dl>
@@ -480,7 +494,7 @@ function Fila({
 }: {
   icono: React.ReactNode;
   etiqueta: string;
-  valor: string;
+  valor: React.ReactNode;
   divisor?: boolean;
 }) {
   return (

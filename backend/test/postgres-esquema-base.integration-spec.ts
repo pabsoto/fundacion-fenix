@@ -8,6 +8,7 @@ import { AgregarBorradoLogicoCampanas1733000000000 } from '../src/database/migra
 import { CrearTablaHistorias1734000000000 } from '../src/database/migrations/1734000000000-CrearTablaHistorias.js';
 import { ExigirUnidadDeEdad1735000000000 } from '../src/database/migrations/1735000000000-ExigirUnidadDeEdad.js';
 import { QuitarAuditoriaDuplicada1736000000000 } from '../src/database/migrations/1736000000000-QuitarAuditoriaDuplicada.js';
+import { AgregarTelefonoAdoptante1737000000000 } from '../src/database/migrations/1737000000000-AgregarTelefonoAdoptante.js';
 
 const URL_PRUEBAS = process.env.TEST_DATABASE_URL;
 const CA_PRUEBAS = process.env.TEST_DATABASE_CA_CERT_PATH;
@@ -21,6 +22,7 @@ const MIGRACIONES = [
   CrearTablaHistorias1734000000000,
   ExigirUnidadDeEdad1735000000000,
   QuitarAuditoriaDuplicada1736000000000,
+  AgregarTelefonoAdoptante1737000000000,
 ];
 
 const TABLAS = [

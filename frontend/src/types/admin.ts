@@ -14,7 +14,7 @@ export type Edad = {
 
 /**
  * "Adoptado" no se guarda: se deduce de que `adoptadoPor` tenga valor.
- * `direccionAdoptante` y `fotoAdopcion` son datos personales del panel.
+ * `direccionAdoptante`, `telefonoAdoptante` y `fotoAdopcion` son datos personales del panel.
  */
 export type Animal = {
   id: string;
@@ -26,6 +26,7 @@ export type Animal = {
   fotoIngreso: string | null;
   adoptadoPor: string | null;
   direccionAdoptante: string | null;
+  telefonoAdoptante: string | null;
   fotoAdopcion: string | null;
   /** Solo lectura en la UI. Al registrar la adopción se envía la fecha de hoy. */
   fechaAdopcion: string | null;

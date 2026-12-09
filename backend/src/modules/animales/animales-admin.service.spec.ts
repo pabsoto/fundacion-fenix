@@ -26,6 +26,7 @@ function crearAnimal(cambios: Partial<Animal> = {}): Animal {
     adoptado: false,
     nombreAdoptante: null,
     direccionAdoptante: null,
+    telefonoAdoptante: null,
     fechaAdopcion: null,
     fotoAnimalRuta: null,
     fotoAnimalContentType: null,
@@ -64,6 +65,14 @@ const adoptado: RegistrarAnimalDto = {
 describe('AnimalesAdminService', () => {
   const findOneTransaccion = vi.fn();
   const guardar = vi.fn(async (animal: Animal) => animal);
+  const crearEntidad = vi.fn((datos: Partial<Animal>) =>
+    Object.assign(new Animal(), {
+      id: ANIMAL_ID,
+      creadoEn: new Date('2026-01-01T00:00:00.000Z'),
+      actualizadoEn: new Date('2026-01-01T00:00:00.000Z'),
+      ...datos,
+    }),
+  );
   const crearAuditoria = vi.fn((datos: Partial<Auditoria>) => datos);
   const guardarAuditoria = vi.fn(async (datos: Partial<Auditoria>) => datos);
   const eliminarArchivo = vi.fn(async () => undefined);
@@ -71,7 +80,7 @@ describe('AnimalesAdminService', () => {
   const manager = {
     getRepository: vi.fn((entidad: unknown) =>
       entidad === Animal
-        ? { findOne: findOneTransaccion, save: guardar }
+        ? { findOne: findOneTransaccion, create: crearEntidad, save: guardar }
         : { create: crearAuditoria, save: guardarAuditoria },
     ),
   } as unknown as EntityManager;
@@ -91,6 +100,60 @@ describe('AnimalesAdminService', () => {
     vi.clearAllMocks();
     guardar.mockImplementation(async (animal: Animal) => animal);
     eliminarArchivo.mockImplementation(async () => undefined);
+  });
+
+  describe('registrar', () => {
+    it('guarda y devuelve el teléfono del adoptante', async () => {
+      const resultado = await servicio.registrar(
+        { ...adoptado, telefonoAdoptante: '71234567' },
+        ADMIN_ID,
+      );
+
+      expect(resultado.telefonoAdoptante).toBe('71234567');
+      expect(guardar.mock.calls[0][0]).toMatchObject({
+        adoptado: true,
+        telefonoAdoptante: '71234567',
+      });
+      expect(crearAuditoria.mock.calls[0][0].datosDespues).toMatchObject({
+        nombreAdoptante: 'Carla Mamani',
+        direccionAdoptante: 'Calle 5, Villa Adela',
+        telefonoAdoptante: '71234567',
+      });
+    });
+
+    it('guarda null si el teléfono no viene', async () => {
+      const resultado = await servicio.registrar(adoptado, ADMIN_ID);
+
+      expect(resultado.telefonoAdoptante).toBeNull();
+      expect(guardar.mock.calls[0][0].telefonoAdoptante).toBeNull();
+    });
+
+    it('no guarda el teléfono de dos animales que no están adoptados', async () => {
+      await expect(
+        servicio.registrar(
+          { ...sinAdopcion, telefonoAdoptante: '71234567' },
+          ADMIN_ID,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        servicio.registrar(
+          { ...sinAdopcion, nombre: 'Luna', telefonoAdoptante: '+59171234567' },
+          ADMIN_ID,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(guardar).not.toHaveBeenCalled();
+
+      const primero = await servicio.registrar(sinAdopcion, ADMIN_ID);
+      const segundo = await servicio.registrar(
+        { ...sinAdopcion, nombre: 'Luna' },
+        ADMIN_ID,
+      );
+
+      expect(primero.telefonoAdoptante).toBeNull();
+      expect(segundo.telefonoAdoptante).toBeNull();
+      expect(guardar.mock.calls[0][0].telefonoAdoptante).toBeNull();
+      expect(guardar.mock.calls[1][0].telefonoAdoptante).toBeNull();
+    });
   });
 
   describe('actualizar', () => {
@@ -187,6 +250,27 @@ describe('AnimalesAdminService', () => {
         servicio.actualizar(ANIMAL_ID, sinAdopcion, ADMIN_ID),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(guardar).not.toHaveBeenCalled();
+    });
+
+    it('al dejar de estar adoptado, borra también el teléfono', async () => {
+      findOneTransaccion.mockResolvedValue(
+        crearAnimal({
+          adoptado: true,
+          nombreAdoptante: 'Carla Mamani',
+          direccionAdoptante: 'Calle 5',
+          telefonoAdoptante: '71234567',
+          fechaAdopcion: '2026-01-15',
+        }),
+      );
+
+      const resultado = await servicio.actualizar(
+        ANIMAL_ID,
+        sinAdopcion,
+        ADMIN_ID,
+      );
+
+      expect(resultado.telefonoAdoptante).toBeNull();
+      expect(guardar.mock.calls[0][0].telefonoAdoptante).toBeNull();
     });
 
     it('rechaza datos de adopción en un animal no adoptado (400)', async () => {
@@ -360,6 +444,7 @@ describe('AnimalesAdminService', () => {
       expect(andWhere).toHaveBeenCalledWith(expect.stringContaining('a.nombre'), {
         q0: 'satelite',
       });
+      expect(JSON.stringify(andWhere.mock.calls)).not.toContain('telefono');
       expect(pagina).toMatchObject({ total: 1, items: [{ nombre: 'Satélite' }] });
     });
   });

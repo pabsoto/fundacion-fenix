@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Calendar, Lock, MapPin, Trash2, User, X } from 'lucide-react';
+import { Calendar, Lock, MapPin, Phone, Trash2, User, X } from 'lucide-react';
 import { textosAdmin } from '@/content/textos-admin';
+import { ErrorApiAdmin } from '@/services/admin/cliente-admin';
 import {
   validarAnimal,
   type AnimalFormulario,
@@ -58,6 +59,7 @@ function formularioDe(animal: Animal | null): AnimalFormulario {
       adoptado: true,
       adoptadoPor: '',
       direccionAdoptante: '',
+      telefonoAdoptante: '',
       fotoAdopcion: null,
     };
   }
@@ -72,6 +74,7 @@ function formularioDe(animal: Animal | null): AnimalFormulario {
     adoptado: estaAdoptado(animal),
     adoptadoPor: animal.adoptadoPor ?? '',
     direccionAdoptante: animal.direccionAdoptante ?? '',
+    telefonoAdoptante: animal.telefonoAdoptante ?? '',
     fotoAdopcion: null,
   };
 }
@@ -330,12 +333,18 @@ export function AnimalFormModal({
       adoptado: activo,
       adoptadoPor: activo ? actual.adoptadoPor : '',
       direccionAdoptante: activo ? actual.direccionAdoptante : '',
+      telefonoAdoptante: activo ? actual.telefonoAdoptante : '',
       fotoAdopcion: activo ? actual.fotoAdopcion : null,
     }));
     if (!activo) {
       setFotoAdopcionUrl(null);
       setQuitarAdopcion(true);
-      setErrores((actual) => ({ ...actual, adoptadoPor: undefined, direccionAdoptante: undefined }));
+      setErrores((actual) => ({
+        ...actual,
+        adoptadoPor: undefined,
+        direccionAdoptante: undefined,
+        telefonoAdoptante: undefined,
+      }));
     }
   }
 
@@ -394,8 +403,17 @@ export function AnimalFormModal({
       const guardado = await guardarAnimal(formulario, animal?.id);
       const fotos = await aplicarFotos(guardado.id);
       onGuardado(guardado.id, fotos);
-    } catch {
-      setErrorGeneral(textosAdmin.supuestos.error);
+    } catch (error) {
+      if (
+        error instanceof ErrorApiAdmin &&
+        error.status === 400 &&
+        error.message === textosAdmin.registrarAnimal.telefonoError
+      ) {
+        setErrores({ telefonoAdoptante: error.message });
+        setErrorGeneral(null);
+      } else {
+        setErrorGeneral(textosAdmin.supuestos.error);
+      }
       setGuardando(false);
     }
   }
@@ -645,6 +663,20 @@ export function AnimalFormModal({
                   />
                 </div>
               </div>
+              <CampoTexto
+                id={`${formId}-telefono`}
+                etiqueta={textos.telefono}
+                tipo="tel"
+                inputMode="tel"
+                autoComplete="off"
+                maxLength={20}
+                valor={formulario.telefonoAdoptante}
+                placeholder={textos.telefonoPlaceholder}
+                icono={<Phone className="size-4" aria-hidden="true" />}
+                error={errores.telefonoAdoptante}
+                deshabilitado={guardando}
+                onChange={(valor) => actualizar('telefonoAdoptante', valor)}
+              />
               <div className="flex flex-col gap-2">
                 <p className="t-chip text-negro">{textos.fotoAdopcion}</p>
                 <ZonaFotos

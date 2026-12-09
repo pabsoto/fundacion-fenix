@@ -6,7 +6,8 @@ import { isValidFacebookPageUrl } from '@/services/contacts.service';
 
 const ANCHO_MINIMO = 180;
 const ANCHO_MAXIMO = 500;
-const ALTO_WIDGET = 700;
+/** Cabecera de la página, sin el muro. El plugin no encoge el iframe al contenido. */
+const ALTO_WIDGET = 130;
 
 function limitarAncho(ancho: number): number {
   return Math.min(ANCHO_MAXIMO, Math.max(ANCHO_MINIMO, Math.floor(ancho)));
@@ -15,11 +16,12 @@ function limitarAncho(ancho: number): number {
 function crearUrlWidget(urlPagina: string, ancho: number): string {
   const url = new URL('https://www.facebook.com/plugins/page.php');
   url.searchParams.set('href', urlPagina);
-  url.searchParams.set('tabs', 'timeline');
+  url.searchParams.set('tabs', '');
   url.searchParams.set('width', String(ancho));
   url.searchParams.set('height', String(ALTO_WIDGET));
+  url.searchParams.set('small_header', 'false');
   url.searchParams.set('adapt_container_width', 'true');
-  url.searchParams.set('hide_cover', 'false');
+  url.searchParams.set('hide_cover', 'true');
   url.searchParams.set('show_facepile', 'false');
   return url.toString();
 }

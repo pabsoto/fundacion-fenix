@@ -95,6 +95,7 @@ describe('database configuration', () => {
         'nombre',
         'nombre_adoptante',
         'sexo',
+        'telefono_adoptante',
       ],
       auditoria: [
         'accion',

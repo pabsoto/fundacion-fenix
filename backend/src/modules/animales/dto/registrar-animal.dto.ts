@@ -22,6 +22,16 @@ export const EDAD_UNIDADES = ['anios', 'meses'] as const;
 const texto = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
 
+export const MENSAJE_TELEFONO_ADOPTANTE =
+  'Escribe un teléfono válido, por ejemplo 71234567 o +59171234567';
+
+/** Quita espacios, guiones y paréntesis. Un valor vacío queda en null. */
+const telefono = ({ value }: { value: unknown }): unknown => {
+  if (typeof value !== 'string') return value;
+  const limpio = value.replace(/[\s()-]/g, '');
+  return limpio === '' ? null : limpio;
+};
+
 const FORMATO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const OPCIONES_FECHA = { strict: true, strictSeparator: true };
 
@@ -88,6 +98,20 @@ export class RegistrarAnimalDto {
   @IsNotEmpty()
   @MaxLength(300)
   direccionAdoptante?: string;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    maxLength: 20,
+    example: '71234567',
+    description:
+      'Opcional, también si el animal está adoptado. Vacío se guarda como null.',
+  })
+  @IsOptional()
+  @Transform(telefono)
+  @IsString()
+  @MaxLength(20, { message: MENSAJE_TELEFONO_ADOPTANTE })
+  @Matches(/^\+?\d{7,15}$/, { message: MENSAJE_TELEFONO_ADOPTANTE })
+  telefonoAdoptante?: string | null;
 
   @ApiPropertyOptional({
     example: '2026-11-01',

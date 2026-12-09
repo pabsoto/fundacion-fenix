@@ -37,6 +37,9 @@ export class Animal {
   @Column({ name: 'direccion_adoptante', type: 'text', nullable: true })
   direccionAdoptante: string | null;
 
+  @Column({ name: 'telefono_adoptante', type: 'text', nullable: true })
+  telefonoAdoptante: string | null;
+
   @Column({ name: 'fecha_adopcion', type: 'date', nullable: true })
   fechaAdopcion: string | null;
 
