@@ -72,7 +72,8 @@ describe('FacebookFeed', () => {
     await waitFor(() => {
       const fuente = new URL(iframe.getAttribute('src') ?? '')
       expect(fuente.searchParams.get('href')).toBe(pagina)
-      expect(fuente.searchParams.get('tabs')).toBe('timeline')
+      expect(fuente.searchParams.get('tabs')).toBe('')
+      expect(fuente.searchParams.get('height')).toBe('130')
       expect(fuente.searchParams.get('width')).toBe('320')
     })
 

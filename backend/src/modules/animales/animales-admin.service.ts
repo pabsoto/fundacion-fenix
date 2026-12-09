@@ -160,6 +160,7 @@ export class AnimalesAdminService {
               adoptado: entrada.adoptado,
               nombreAdoptante: entrada.nombreAdoptante ?? null,
               direccionAdoptante: entrada.direccionAdoptante ?? null,
+              telefonoAdoptante: entrada.telefonoAdoptante ?? null,
               fechaAdopcion: entrada.fechaAdopcion ?? null,
               creadoPorId: administradorId,
               actualizadoPorId: administradorId,
@@ -231,6 +232,9 @@ export class AnimalesAdminService {
             nombreAdoptante: entrada.adoptado ? entrada.nombreAdoptante : null,
             direccionAdoptante: entrada.adoptado
               ? entrada.direccionAdoptante
+              : null,
+            telefonoAdoptante: entrada.adoptado
+              ? (entrada.telefonoAdoptante ?? null)
               : null,
             fechaAdopcion: entrada.adoptado ? entrada.fechaAdopcion : null,
             ...(entrada.adoptado
@@ -369,6 +373,7 @@ export class AnimalesAdminService {
       if (
         entrada.nombreAdoptante ||
         entrada.direccionAdoptante ||
+        entrada.telefonoAdoptante ||
         entrada.fechaAdopcion
       ) {
         throw new BadRequestException(
@@ -404,6 +409,7 @@ export class AnimalesAdminService {
       adoptado: animal.adoptado,
       nombreAdoptante: animal.nombreAdoptante,
       direccionAdoptante: animal.direccionAdoptante,
+      telefonoAdoptante: animal.telefonoAdoptante,
       fechaAdopcion: animal.fechaAdopcion,
       tieneFotoAnimal: animal.fotoAnimalRuta !== null,
       tieneFotoEntrega: animal.fotoEntregaRuta !== null,

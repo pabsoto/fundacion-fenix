@@ -32,6 +32,9 @@ export class AnimalDto {
   readonly direccionAdoptante: string | null;
 
   @ApiProperty({ nullable: true, type: String })
+  readonly telefonoAdoptante: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
   readonly fechaAdopcion: string | null;
 
   @ApiProperty({ description: 'Indica si ya se subió la foto del animal.' })

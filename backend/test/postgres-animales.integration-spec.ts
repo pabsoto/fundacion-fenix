@@ -1,5 +1,6 @@
 import { DataSource } from 'typeorm';
 import { createDatabaseOptions } from '../src/database/database-options.js';
+import { AgregarTelefonoAdoptante1737000000000 } from '../src/database/migrations/1737000000000-AgregarTelefonoAdoptante.js';
 import { CrearTablaAnimales1732000000000 } from '../src/database/migrations/1732000000000-CrearTablaAnimales.js';
 import { ExigirUnidadDeEdad1735000000000 } from '../src/database/migrations/1735000000000-ExigirUnidadDeEdad.js';
 
@@ -31,6 +32,7 @@ describe.skipIf(!URL_PRUEBAS)('animales en PostgreSQL (integración)', () => {
     await migracion.down(queryRunner);
     await migracion.up(queryRunner);
     await new ExigirUnidadDeEdad1735000000000().up(queryRunner);
+    await new AgregarTelefonoAdoptante1737000000000().up(queryRunner);
     await queryRunner.release();
   }, 60_000);
 
@@ -112,6 +114,13 @@ describe.skipIf(!URL_PRUEBAS)('animales en PostgreSQL (integración)', () => {
         'Rocky',
         'perro',
         'Ana Pérez',
+      ]),
+    ).rejects.toThrow();
+    await expect(
+      insertar('nombre, especie, telefono_adoptante', [
+        'Rocky',
+        'perro',
+        '71234567',
       ]),
     ).rejects.toThrow();
     await expect(

@@ -6,7 +6,9 @@ type CampoTextoProps = {
   valor: string;
   onChange: (valor: string) => void;
   placeholder?: string;
-  tipo?: 'text' | 'number' | 'date';
+  tipo?: 'text' | 'number' | 'date' | 'tel';
+  maxLength?: number;
+  autoComplete?: string;
   multilinea?: boolean;
   icono?: React.ReactNode;
   acompanante?: React.ReactNode;
@@ -26,6 +28,8 @@ export function CampoTexto({
   onChange,
   placeholder,
   tipo = 'text',
+  maxLength,
+  autoComplete,
   multilinea = false,
   icono,
   acompanante,
@@ -74,6 +78,8 @@ export function CampoTexto({
           id={id}
           type={tipo}
           inputMode={inputMode}
+          maxLength={maxLength}
+          autoComplete={autoComplete}
           value={valor}
           placeholder={placeholder}
           disabled={deshabilitado}

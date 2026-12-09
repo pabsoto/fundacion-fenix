@@ -269,6 +269,7 @@ describe('animales con la API real', () => {
       fotoIngreso: null,
       adoptadoPor: 'Ana Pérez',
       direccionAdoptante: 'Av. Siempre Viva 1',
+      telefonoAdoptante: null,
       fotoAdopcion: null,
       fechaAdopcion: '2026-02-01',
     };
@@ -364,6 +365,7 @@ describe('editar, eliminar y quitar fotos de animales con la API real', () => {
     fotoIngreso: null,
     adoptadoPor: null,
     direccionAdoptante: null,
+    telefonoAdoptante: null,
     fotoAdopcion: null,
     fechaAdopcion: null,
   };

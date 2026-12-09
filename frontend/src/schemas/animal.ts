@@ -11,6 +11,11 @@ import {
 import { validarImagen } from './imagen';
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+const TELEFONO = /^\+?\d{7,15}$/;
+
+function telefonoNormalizado(valor: string): string {
+  return valor.replace(/[\s()-]/g, '');
+}
 
 export type AnimalFormulario = {
   nombre: string;
@@ -23,6 +28,7 @@ export type AnimalFormulario = {
   adoptado: boolean;
   adoptadoPor: string;
   direccionAdoptante: string;
+  telefonoAdoptante: string;
   fotoAdopcion: File | null;
 };
 
@@ -90,6 +96,11 @@ export function validarAnimal(formulario: AnimalFormulario): ResultadoAnimal {
     errores.adoptadoPor = textosAdmin.supuestos.obligatorio;
   }
 
+  const telefono = telefonoNormalizado(formulario.telefonoAdoptante);
+  if (formulario.adoptado && telefono && !TELEFONO.test(telefono)) {
+    errores.telefonoAdoptante = textosAdmin.registrarAnimal.telefonoError;
+  }
+
   if (Object.keys(errores).length > 0) return { ok: false, errores };
 
   const direccion = formulario.direccionAdoptante.trim();
@@ -104,6 +115,7 @@ export function validarAnimal(formulario: AnimalFormulario): ResultadoAnimal {
       fotoIngreso: null,
       adoptadoPor: formulario.adoptado ? adoptadoPor : null,
       direccionAdoptante: formulario.adoptado && direccion ? direccion : null,
+      telefonoAdoptante: formulario.adoptado && telefono ? telefono : null,
       fotoAdopcion: null,
       fechaAdopcion: null,
     },

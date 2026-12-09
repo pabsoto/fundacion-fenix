@@ -51,6 +51,7 @@ function animal(indice: number): Animal {
     fotoIngreso: null,
     adoptadoPor: null,
     direccionAdoptante: null,
+    telefonoAdoptante: null,
     fotoAdopcion: null,
     fechaAdopcion: null,
   };

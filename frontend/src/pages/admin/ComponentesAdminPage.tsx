@@ -6,6 +6,7 @@ import {
   MapPin,
   Mars,
   PawPrint,
+  Phone,
   User,
   Venus,
 } from 'lucide-react';
@@ -16,6 +17,7 @@ import type { Animal, Especie, FiltroAnimales, Sexo, UnidadEdad } from '@/types/
 import { estaAdoptado } from '@/types/admin';
 import { BotonPildora } from '@/components/admin/ui/BotonPildora';
 import { CampoTexto } from '@/components/admin/ui/CampoTexto';
+import { EnlaceTelefono } from '@/components/admin/ui/EnlaceTelefono';
 import { ChipFiltro } from '@/components/admin/ui/ChipFiltro';
 import { Interruptor } from '@/components/admin/ui/Interruptor';
 import { MarcaEstado } from '@/components/admin/ui/MarcaEstado';
@@ -102,6 +104,7 @@ export function ComponentesAdminPage() {
   const [adoptado, setAdoptado] = useState(true);
   const [adoptante, setAdoptante] = useState('');
   const [direccion, setDireccion] = useState('');
+  const [telefono, setTelefono] = useState('');
   const [fotoAdopcion, setFotoAdopcion] = useState<File[]>([]);
 
   const visibles = filtrar(filtro);
@@ -120,6 +123,7 @@ export function ComponentesAdminPage() {
     if (!activo) {
       setAdoptante('');
       setDireccion('');
+      setTelefono('');
       setFotoAdopcion([]);
     }
   }
@@ -402,6 +406,17 @@ export function ComponentesAdminPage() {
                           alto: 'auto' as const,
                           valorClassName: 'w-direccion',
                         },
+                        {
+                          id: 'telefono',
+                          icono: <Phone className={icono} aria-hidden="true" />,
+                          etiqueta: textosAdmin.animales.telefono,
+                          valor: seleccionado.telefonoAdoptante ? (
+                            <EnlaceTelefono telefono={seleccionado.telefonoAdoptante} />
+                          ) : (
+                            textosAdmin.animales.sinAdoptante
+                          ),
+                          divisor: false,
+                        },
                       ]
                     : []),
                 ]}
@@ -533,6 +548,18 @@ export function ComponentesAdminPage() {
                   icono={<MapPin className={icono} />}
                 />
               </div>
+              <CampoTexto
+                id="animal-telefono"
+                etiqueta={textosAdmin.registrarAnimal.telefono}
+                tipo="tel"
+                inputMode="tel"
+                autoComplete="off"
+                maxLength={20}
+                valor={telefono}
+                onChange={setTelefono}
+                placeholder={textosAdmin.registrarAnimal.telefonoPlaceholder}
+                icono={<Phone className={icono} aria-hidden="true" />}
+              />
               <div className="flex flex-col gap-2">
                 <span className="t-chip text-negro">{textosAdmin.registrarAnimal.fotoAdopcion}</span>
                 <ZonaFotos

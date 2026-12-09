@@ -37,6 +37,7 @@ function crearAnimal(cambios: Partial<Animal> = {}): Animal {
     adoptado: false,
     nombreAdoptante: null,
     direccionAdoptante: null,
+    telefonoAdoptante: null,
     fechaAdopcion: null,
     fotoAnimalRuta: null,
     fotoAnimalContentType: null,
@@ -85,6 +86,10 @@ describe('animales, fotos de campaña y resumen del panel (e2e)', () => {
 
   const repositorioAnimales = {
     find: vi.fn(async () => animales),
+    findAndCount: vi.fn(async () => {
+      const activos = animales.filter((animal) => animal.eliminadoEn === null);
+      return [activos, activos.length] as const;
+    }),
     findOne: vi.fn(buscarAnimal),
     update: vi.fn(
       async (id: string, cambios: Partial<Animal>): Promise<void> => {
@@ -96,7 +101,39 @@ describe('animales, fotos de campaña y resumen del panel (e2e)', () => {
 
   const repositorioAnimalesTransaccion = {
     findOne: vi.fn(buscarAnimal),
-    save: vi.fn(async (animal: Animal) => animal),
+    create: vi.fn((datos: Partial<Animal>) =>
+      Object.assign(new Animal(), {
+        id: randomUUID(),
+        sexo: null,
+        edad: null,
+        edadUnidad: null,
+        fechaIngreso: null,
+        adoptado: false,
+        nombreAdoptante: null,
+        direccionAdoptante: null,
+        telefonoAdoptante: null,
+        fechaAdopcion: null,
+        fotoAnimalRuta: null,
+        fotoAnimalContentType: null,
+        fotoAnimalTamano: null,
+        fotoEntregaRuta: null,
+        fotoEntregaContentType: null,
+        fotoEntregaTamano: null,
+        creadoPorId: null,
+        actualizadoPorId: null,
+        eliminadoPorId: null,
+        creadoEn: new Date(),
+        actualizadoEn: new Date(),
+        eliminadoEn: null,
+        ...datos,
+      }),
+    ),
+    save: vi.fn(async (animal: Animal) => {
+      if (!animales.some((actual) => actual.id === animal.id)) {
+        animales.push(animal);
+      }
+      return animal;
+    }),
   };
 
   const repositorioAuditoria = {
@@ -412,6 +449,124 @@ describe('animales, fotos de campaña y resumen del panel (e2e)', () => {
         .send(cuerpo)
         .expect(400);
       expect(repositorioFotos.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('teléfono del adoptante', () => {
+    const MENSAJE =
+      'Escribe un teléfono válido, por ejemplo 71234567 o +59171234567';
+    const adoptadoCon = (telefonoAdoptante?: string) => ({
+      nombre: 'Luna',
+      especie: 'gato',
+      adoptado: true,
+      nombreAdoptante: 'Ana Pérez',
+      direccionAdoptante: 'Calle 1',
+      fechaAdopcion: '2026-01-15',
+      ...(telefonoAdoptante === undefined ? {} : { telefonoAdoptante }),
+    });
+
+    it('rechaza crear y listar sin sesión (401)', async () => {
+      await servidor().post(ANIMALES).send(adoptadoCon('71234567')).expect(401);
+      await servidor().get(ANIMALES).expect(401);
+      expect(animales).toHaveLength(0);
+    });
+
+    it.each([
+      ['71234567', '71234567'],
+      ['712-34567', '71234567'],
+      ['(712) 34567', '71234567'],
+      ['+591 712-34567', '+59171234567'],
+    ])('guarda %s como %s y lo devuelve en el detalle y el listado', async (entrada, esperado) => {
+      const creado = await conSesion(servidor().post(ANIMALES))
+        .send(adoptadoCon(entrada))
+        .expect(201);
+
+      expect(creado.body.telefonoAdoptante).toBe(esperado);
+
+      const detalle = await conSesion(
+        servidor().get(`${ANIMALES}/${creado.body.id}`),
+      ).expect(200);
+      expect(detalle.body.telefonoAdoptante).toBe(esperado);
+
+      const lista = await conSesion(servidor().get(ANIMALES)).expect(200);
+      expect(lista.body.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: creado.body.id,
+            telefonoAdoptante: esperado,
+          }),
+        ]),
+      );
+    });
+
+    it.each(['', '   ', '()'])(
+      'convierte un teléfono vacío (%j) en null',
+      async (telefonoAdoptante) => {
+        const creado = await conSesion(servidor().post(ANIMALES))
+          .send(adoptadoCon(telefonoAdoptante))
+          .expect(201);
+        expect(creado.body.telefonoAdoptante).toBeNull();
+      },
+    );
+
+    it.each(['123456', '712345678901234567', '7123abcd', '++59171234567'])(
+      'responde 400 si el teléfono es %s',
+      async (telefonoAdoptante) => {
+        const respuesta = await conSesion(servidor().post(ANIMALES))
+          .send(adoptadoCon(telefonoAdoptante))
+          .expect(400);
+        expect(respuesta.body.message).toContain(MENSAJE);
+        expect(animales).toHaveLength(0);
+      },
+    );
+
+    it('no guarda el teléfono de dos animales que no están adoptados', async () => {
+      const conTelefono = {
+        nombre: 'Max',
+        especie: 'perro',
+        adoptado: false,
+        telefonoAdoptante: '71234567',
+      };
+      await conSesion(servidor().post(ANIMALES)).send(conTelefono).expect(400);
+      await conSesion(servidor().post(ANIMALES))
+        .send({ ...conTelefono, nombre: 'Luna', especie: 'gato' })
+        .expect(400);
+      expect(animales).toHaveLength(0);
+
+      const primero = await conSesion(servidor().post(ANIMALES))
+        .send({ nombre: 'Max', especie: 'perro', adoptado: false })
+        .expect(201);
+      const segundo = await conSesion(servidor().post(ANIMALES))
+        .send({ nombre: 'Luna', especie: 'gato', adoptado: false })
+        .expect(201);
+
+      expect(primero.body.telefonoAdoptante).toBeNull();
+      expect(segundo.body.telefonoAdoptante).toBeNull();
+      expect(animales.map((animal) => animal.telefonoAdoptante)).toEqual([
+        null,
+        null,
+      ]);
+    });
+
+    it('no aparece en los endpoints públicos de la landing', async () => {
+      await conSesion(servidor().post(ANIMALES))
+        .send(adoptadoCon('+59171234567'))
+        .expect(201);
+
+      for (const ruta of [
+        '/api/public/campanas',
+        '/api/public/estadisticas',
+        '/api/public/historias',
+        '/api/public/donaciones',
+        '/api/public/contactos',
+        '/api/public/institucional',
+      ]) {
+        const respuesta = await servidor().get(ruta);
+        const texto = JSON.stringify(respuesta.body);
+        expect(texto, ruta).not.toContain('telefonoAdoptante');
+        expect(texto, ruta).not.toContain('telefono_adoptante');
+        expect(texto, ruta).not.toContain('+59171234567');
+      }
     });
   });
 

@@ -8,7 +8,7 @@ import {
   escribirFiltrosAnimales,
   leerFiltrosAnimales,
 } from '@/lib/filtros-url-admin';
-import { ArrowDown, Calendar, Cat, Heart, MapPin, Mars, PawPrint, User, Venus } from 'lucide-react';
+import { ArrowDown, Calendar, Cat, Heart, MapPin, Mars, PawPrint, Phone, User, Venus } from 'lucide-react';
 import { textosAdmin } from '@/content/textos-admin';
 import { useVistaMovil } from '@/hooks/useVistaMovil';
 import { cn } from '@/lib/cn';
@@ -30,6 +30,7 @@ import {
   type Sexo,
 } from '@/types/admin';
 import { BotonPildora } from '@/components/admin/ui/BotonPildora';
+import { EnlaceTelefono } from '@/components/admin/ui/EnlaceTelefono';
 import { PanelExportacion } from '@/components/admin/ui/PanelExportacion';
 import { nombreSugerido } from '@/lib/nombre-descarga';
 import { descargarAnimales } from '@/services/admin/exportacion.service';
@@ -251,6 +252,17 @@ function filasDetalle(animal: Animal): FilaDetalle[] {
       divisor: false,
       alto: 'auto',
       valorClassName: 't-nav w-direccion whitespace-normal',
+    },
+    {
+      id: 'telefono',
+      icono: <Phone className={icono} aria-hidden="true" />,
+      etiqueta: textos.telefono,
+      valor: animal.telefonoAdoptante ? (
+        <EnlaceTelefono telefono={animal.telefonoAdoptante} />
+      ) : (
+        textos.sinAdoptante
+      ),
+      divisor: false,
     },
   );
   return filas;

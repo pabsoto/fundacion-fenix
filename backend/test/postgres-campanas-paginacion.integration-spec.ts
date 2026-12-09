@@ -7,6 +7,7 @@ import { CrearTablaSesionesAdmin1730000000000 } from '../src/database/migrations
 import { CrearTablaFotosCampana1731000000000 } from '../src/database/migrations/1731000000000-CrearTablaFotosCampana.js';
 import { CrearTablaAnimales1732000000000 } from '../src/database/migrations/1732000000000-CrearTablaAnimales.js';
 import { AgregarBorradoLogicoCampanas1733000000000 } from '../src/database/migrations/1733000000000-AgregarBorradoLogicoCampanas.js';
+import { AgregarTelefonoAdoptante1737000000000 } from '../src/database/migrations/1737000000000-AgregarTelefonoAdoptante.js';
 import { AnimalesAdminService } from '../src/modules/animales/animales-admin.service.js';
 import { Animal } from '../src/modules/animales/entities/animal.entity.js';
 import { CampanasAdminService } from '../src/modules/campanas/campanas-admin.service.js';
@@ -33,6 +34,7 @@ function conexion(base: string, completa: boolean): DataSource {
             CrearTablaFotosCampana1731000000000,
             CrearTablaAnimales1732000000000,
             AgregarBorradoLogicoCampanas1733000000000,
+            AgregarTelefonoAdoptante1737000000000,
           ],
         }
       : {}),

@@ -74,6 +74,7 @@ beforeEach(() => {
         fotoIngreso: null,
         adoptadoPor: null,
         direccionAdoptante: null,
+        telefonoAdoptante: null,
         fechaAdopcion: null,
         fotoAdopcion: null,
       },

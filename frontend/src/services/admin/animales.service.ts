@@ -42,6 +42,7 @@ type ApiAnimal = {
   adoptado: boolean;
   nombreAdoptante: string | null;
   direccionAdoptante: string | null;
+  telefonoAdoptante: string | null;
   fechaAdopcion: string | null;
   tieneFotoAnimal: boolean;
   tieneFotoEntrega: boolean;
@@ -123,6 +124,7 @@ async function desdeApi(animal: ApiAnimal, conFotos: boolean): Promise<Animal> {
     fotoIngreso,
     adoptadoPor: animal.adoptado ? animal.nombreAdoptante : null,
     direccionAdoptante: animal.direccionAdoptante,
+    telefonoAdoptante: animal.telefonoAdoptante ?? null,
     fotoAdopcion,
     fechaAdopcion: soloFecha(animal.fechaAdopcion),
     tieneFotoIngreso: animal.tieneFotoAnimal,
@@ -145,6 +147,7 @@ function cuerpoApi(entrada: AnimalEntrada) {
       ? {
           nombreAdoptante: entrada.adoptadoPor,
           direccionAdoptante: entrada.direccionAdoptante,
+          telefonoAdoptante: entrada.telefonoAdoptante,
           fechaAdopcion: entrada.fechaAdopcion,
         }
       : {}),
