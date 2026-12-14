@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://REEMPLAZAR-URL-DEL-BACKEND.onrender.com/api/:path*"
+      "destination": "https://fenix-api-demo.onrender.com/api/:path*"
     },
     {
       "source": "/((?!api/).*)",
