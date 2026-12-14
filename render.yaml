@@ -1,0 +1,43 @@
+# Blueprint de Render para la DEMO del backend (no es un despliegue oficial).
+# Los valores marcados sync:false se escriben a mano en el panel de Render;
+# nunca se guardan en Git.
+services:
+  - type: web
+    name: fenix-api-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass   # solo despliega si el CI de GitHub pasa
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: SWAGGER_ENABLED
+        value: "false"
+      - key: DATABASE_CA_CERT_PATH
+        value: /etc/secrets/supabase-ca.cer   # Secret File de Render
+      - key: SUPABASE_STORAGE_BUCKET
+        value: fenix-donaciones
+      - key: SUPABASE_STORAGE_BUCKET_PRIVADO
+        value: fenix-entregas
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS        # https://TU-APP.vercel.app
+        sync: false
+      - key: AUTH_REDIRECT_URL           # https://TU-APP.vercel.app/admin
+        sync: false
+      - key: GOOGLE_CALLBACK_URL         # https://TU-APP.vercel.app/api/auth/google/callback
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_OAUTH_STATE_SECRET
+        sync: false
