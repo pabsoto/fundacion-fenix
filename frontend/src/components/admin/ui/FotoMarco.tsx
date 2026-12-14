@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { VisorFotos } from '@/components/ui/GaleriaFotos'
-import { textosAdmin } from '@/content/textos-admin'
+import { etiquetaDeAmpliacion } from '@/components/admin/ui/etiquetaAmpliacion'
 import { cn } from '@/lib/cn'
 
 export type FotoAmpliable = {
@@ -82,10 +82,13 @@ export function FotosConVisor({
 }) {
   const [indice, setIndice] = useState<number | null>(null)
   const clave = fotos.map((foto) => foto.src).join('|')
+  const [claveAnterior, setClaveAnterior] = useState(clave)
 
-  useEffect(() => {
+  // Si cambian las fotos, se cierra el visor (ajuste de estado durante el render).
+  if (clave !== claveAnterior) {
+    setClaveAnterior(clave)
     setIndice(null)
-  }, [clave])
+  }
 
   return (
     <>
@@ -100,10 +103,6 @@ export function FotosConVisor({
       ) : null}
     </>
   )
-}
-
-export function etiquetaDeAmpliacion(indice: number, total: number): string {
-  return textosAdmin.supuestos.ampliarFoto(indice + 1, total)
 }
 
 /** Una sola foto, con el marco que ya tenga la pantalla. El clic abre el visor. */

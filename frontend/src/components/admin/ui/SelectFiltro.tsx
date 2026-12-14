@@ -67,7 +67,11 @@ export function SelectFiltro({
   const raiz = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [abierto, setAbierto] = useState(false);
-  const [ancla, setAncla] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [anclaCalculada, setAncla] = useState<{ top: number; left: number; width: number } | null>(
+    null,
+  );
+  // Fuera del modo móvil abierto no hay ancla: se deriva en el render, sin efecto.
+  const ancla = abierto && movil ? anclaCalculada : null;
   const [activo, setActivo] = useState(0);
   const [cierre, setCierre] = useState<'foco' | 'silencio' | null>(null);
   const listaId = `${id}-lista`;
@@ -126,7 +130,6 @@ export function SelectFiltro({
 
   useLayoutEffect(() => {
     if (!abierto || !movil) {
-      setAncla((actual) => (actual === null ? actual : null));
       return;
     }
     function colocar() {

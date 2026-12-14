@@ -26,7 +26,8 @@ import {
 } from '@/types/admin';
 import { BotonPildora } from '@/components/admin/ui/BotonPildora';
 import { EnlaceTelefono } from '@/components/admin/ui/EnlaceTelefono';
-import { etiquetaDeAmpliacion, FotoMarco, FotosConVisor } from '@/components/admin/ui/FotoMarco';
+import { FotoMarco, FotosConVisor } from '@/components/admin/ui/FotoMarco';
+import { etiquetaDeAmpliacion } from '@/components/admin/ui/etiquetaAmpliacion';
 import { SearchInput } from '@/components/admin/ui/SearchInput';
 import { ChipFiltro } from '@/components/admin/ui/ChipFiltro';
 import { cn } from '@/lib/cn';
