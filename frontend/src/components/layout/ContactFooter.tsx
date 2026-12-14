@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Mail } from 'lucide-react';
+import { Lock, Mail } from 'lucide-react';
 import {
   FacebookIcon,
   InstagramIcon,
@@ -91,7 +91,19 @@ export function ContactFooter() {
         </div>
 
         <div className="flex flex-col gap-4 border-t border-linea pt-6 lg:flex-row lg:items-center lg:justify-between">
-          <p className="t-small text-negro">{t('footer.copyright')}</p>
+          <div className="flex items-center gap-1">
+            <p className="t-small text-negro">{t('footer.copyright')}</p>
+            {/* Acceso discreto al panel: solo un candado, sin texto visible. */}
+            <a
+              href="/admin/login"
+              rel="nofollow"
+              aria-label={t('footer.admin_access')}
+              title={t('footer.admin_access')}
+              className="inline-flex size-11 items-center justify-center text-negro/60 transition-colors hover:text-negro focus-visible:text-negro focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-negro"
+            >
+              <Lock className="size-4" aria-hidden />
+            </a>
+          </div>
           <nav aria-label={t('nav.label')} className="flex flex-wrap gap-x-6 gap-y-2">
             {FOOTER_LINKS.map((link) => (
               <a

@@ -14,5 +14,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
+    // Con la suite completa jsdom se vuelve lento y varias pruebas de admin rozaban los 5 s.
+    testTimeout: 15_000,
   },
 })

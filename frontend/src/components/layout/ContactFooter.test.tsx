@@ -68,4 +68,21 @@ describe('ContactFooter', () => {
       expect(link.getAttribute('rel')).toBe('noopener noreferrer')
     }
   })
+
+  it('ofrece un acceso discreto al panel, accesible y sin seguirlo los buscadores', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } })),
+    )
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ContactFooter />
+      </QueryClientProvider>,
+    )
+
+    const acceso = await screen.findByRole('link', { name: /acceso administración|admin access/i })
+    expect(acceso.getAttribute('href')).toBe('/admin/login')
+    expect(acceso.getAttribute('rel')).toContain('nofollow')
+  })
 })
