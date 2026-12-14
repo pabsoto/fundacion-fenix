@@ -1,4 +1,5 @@
-import { etiquetaDeAmpliacion, FotoMarco, FotosConVisor } from '@/components/admin/ui/FotoMarco';
+import { FotoMarco, FotosConVisor } from '@/components/admin/ui/FotoMarco';
+import { etiquetaDeAmpliacion } from '@/components/admin/ui/etiquetaAmpliacion';
 import { cn } from '@/lib/cn';
 
 export type FotoDetalle = {

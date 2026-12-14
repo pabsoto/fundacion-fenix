@@ -127,7 +127,9 @@ export function Stories() {
   const [panelAbierto, setPanelAbierto] = useState(false);
   const [reinicio, setReinicio] = useState(0);
   const puedeSeguir = useRef(canNext);
-  puedeSeguir.current = canNext;
+  useEffect(() => {
+    puedeSeguir.current = canNext;
+  }, [canNext]);
 
   function siguiente() {
     if (puedeSeguir.current) scrollNext();

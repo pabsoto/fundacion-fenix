@@ -14,7 +14,8 @@ import {
 import { BotonPildora } from '@/components/admin/ui/BotonPildora'
 import { ConfirmarEliminarModal } from '@/components/admin/ui/ConfirmarEliminarModal'
 import { MarcaEstado } from '@/components/admin/ui/MarcaEstado'
-import { etiquetaDeAmpliacion, FotoMarco, FotosConVisor } from '@/components/admin/ui/FotoMarco'
+import { FotoMarco, FotosConVisor } from '@/components/admin/ui/FotoMarco'
+import { etiquetaDeAmpliacion } from '@/components/admin/ui/etiquetaAmpliacion'
 import { PanelDetalle, type FilaDetalle } from '@/components/admin/ui/PanelDetalle'
 import { Paginacion } from '@/components/admin/ui/Paginacion'
 import { SearchInput } from '@/components/admin/ui/SearchInput'
@@ -111,7 +112,7 @@ export function PanelHistorias() {
   const [aviso, setAviso] = useState<string | null>(null)
   const [pendiente, setPendiente] = useState<PendienteFoto | null>(null)
   const [reintentando, setReintentando] = useState(false)
-  const [seleccionId, setSeleccionId] = useState<string | null>(null)
+  const [seleccionManualId, setSeleccionId] = useState<string | null>(null)
   const [pagina, setPagina] = useState(1)
   const [busqueda, setBusqueda] = useState('')
   const ocupadoRef = useRef(false)
@@ -135,12 +136,11 @@ export function PanelHistorias() {
     }
   }, [intento])
 
-  useEffect(() => {
-    setSeleccionId((actual) => {
-      if (actual && historias.some((historia) => historia.id === actual)) return actual
-      return historias[0]?.id ?? null
-    })
-  }, [historias])
+  // La selección se deriva en el render: si la elegida ya no existe, cae en la primera.
+  const seleccionId =
+    seleccionManualId && historias.some((historia) => historia.id === seleccionManualId)
+      ? seleccionManualId
+      : (historias[0]?.id ?? null)
 
   useEffect(() => {
     if (!aviso) return

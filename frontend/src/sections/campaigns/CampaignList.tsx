@@ -44,10 +44,13 @@ export function CampaignList({
     ? String(campaigns.findIndex((item) => item.id === actual.id) + 1).padStart(2, '0')
     : '';
 
-  useEffect(() => {
+  // Al cambiar de año o de campaña se cierran los menús (ajuste de estado durante el render).
+  const [contexto, setContexto] = useState({ year, selectedId });
+  if (contexto.year !== year || contexto.selectedId !== selectedId) {
+    setContexto({ year, selectedId });
     setAnioAbierto(false);
     setJornadaAbierta(false);
-  }, [year, selectedId]);
+  }
 
   useEffect(() => {
     if (!anioAbierto && !jornadaAbierta) return;
@@ -252,7 +255,7 @@ function moverEntreOpciones(evento: React.KeyboardEvent<HTMLElement>) {
   const opciones = Array.from(evento.currentTarget.querySelectorAll<HTMLElement>('[role="option"]'));
   if (opciones.length === 0) return;
   const indice = opciones.indexOf(document.activeElement as HTMLElement);
-  let siguiente = indice;
+  let siguiente: number;
   if (evento.key === 'ArrowDown') siguiente = Math.min(opciones.length - 1, indice < 0 ? 0 : indice + 1);
   else if (evento.key === 'ArrowUp') siguiente = Math.max(0, indice < 0 ? 0 : indice - 1);
   else if (evento.key === 'Home') siguiente = 0;
