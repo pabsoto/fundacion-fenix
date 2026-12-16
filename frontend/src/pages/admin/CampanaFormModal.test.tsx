@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { CampanaFormModal } from '@/pages/admin/CampanaFormModal';
 import { validarCampana, type CampanaFormulario } from '@/schemas/campana';
 
@@ -85,6 +85,13 @@ describe('CampanaFormModal', () => {
     });
 
     expect(screen.getByAltText('jornada.jpg')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ampliar foto 1 de 1' }));
+    const visor = document.querySelector('.galeria-visor');
+    fireEvent.click(within(visor as HTMLElement).getByRole('button', { name: 'Quitar foto' }));
+
+    expect(screen.queryByAltText('jornada.jpg')).toBeNull();
+    expect(document.querySelector('.galeria-visor')).toBeNull();
   });
 
   it('abre el texto en inglés y muestra título y descripción', () => {

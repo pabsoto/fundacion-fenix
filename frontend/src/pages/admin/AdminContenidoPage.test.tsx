@@ -245,7 +245,7 @@ describe('AdminContenidoPage', () => {
     renderContenido('/admin/contenido?pestana=secciones')
     const titulo = await screen.findByLabelText('Título *')
     fireEvent.change(titulo, { target: { value: 'Creemos que cada vida' } })
-    expect((screen.getByLabelText('Title *') as HTMLInputElement).value).toBe('We believe')
+    expect((screen.getByLabelText('Título en inglés *') as HTMLInputElement).value).toBe('We believe')
 
     fireEvent.click(botonGuardar())
 
@@ -259,7 +259,7 @@ describe('AdminContenidoPage', () => {
       textoEn: 'and our work',
       visible: true,
     })
-    expect((screen.getByLabelText('Title *') as HTMLInputElement).value).toBe(
+    expect((screen.getByLabelText('Título en inglés *') as HTMLInputElement).value).toBe(
       'We believe every life',
     )
   })
@@ -382,12 +382,12 @@ describe('AdminContenidoPage', () => {
       renderContenido('/admin/contenido?pestana=secciones')
       expect(await screen.findByRole('heading', { name: 'Inicio' })).toBeTruthy()
       expect(screen.getByRole('button', { name: /Bloque de la landing/ })).toBeTruthy()
-      expect(screen.queryByLabelText('Title *')).toBeNull()
+      expect(screen.queryByLabelText('Título en inglés *')).toBeNull()
       expect(screen.getByRole('textbox', { name: 'WhatsApp Enlace' })).toBeTruthy()
       expect(screen.queryByRole('textbox', { name: 'Facebook Enlace' })).toBeNull()
 
-      fireEvent.click(screen.getByRole('button', { name: 'English (EN)' }))
-      expect(screen.getByLabelText('Title *')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Texto en inglés' }))
+      expect(screen.getByLabelText('Título en inglés *')).toBeTruthy()
       expect(screen.queryByLabelText('Título *')).toBeNull()
 
       fireEvent.click(screen.getByRole('button', { name: /Facebook/ }))
@@ -415,7 +415,7 @@ describe('AdminContenidoPage', () => {
       renderContenido('/admin/contenido?pestana=secciones')
       expect(await screen.findByRole('button', { name: /Bloque de la landing/ })).toBeTruthy()
       expect(screen.getByLabelText('Título *')).toBeTruthy()
-      expect(screen.queryByLabelText('Title *')).toBeNull()
+      expect(screen.queryByLabelText('Título en inglés *')).toBeNull()
       expect(screen.queryByRole('textbox', { name: 'Facebook Enlace' })).toBeNull()
     } finally {
       window.matchMedia = original

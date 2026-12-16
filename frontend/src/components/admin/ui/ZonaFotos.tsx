@@ -1,8 +1,11 @@
-import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { textosAdmin } from '@/content/textos-admin';
+import { useVistaMovil } from '@/hooks/useVistaMovil';
 import { validarImagen } from '@/schemas/imagen';
 import { Photo } from '@/components/ui/Photo';
+import { FotosConVisor, type FotoAmpliable } from '@/components/admin/ui/FotoMarco';
+import { etiquetaDeAmpliacion } from '@/components/admin/ui/etiquetaAmpliacion';
 import { cn } from '@/lib/cn';
 
 type Vista = { nombre: string; url: string };
@@ -90,6 +93,220 @@ function FilaQr({
         {nota ? <p className="t-small text-texto-secundario">{nota}</p> : null}
       </span>
     </div>
+  );
+}
+
+function FilaMosaico({
+  id,
+  texto,
+  bordeSoltar,
+  soltar,
+  existentes,
+  vistos,
+  onQuitar,
+  onQuitarExistente,
+}: {
+  id: string;
+  texto: string;
+  bordeSoltar: string;
+  soltar: {
+    onDragEnter: (evento: DragEvent) => void;
+    onDragOver: (evento: DragEvent) => void;
+    onDragLeave: (evento: DragEvent) => void;
+    onDrop: (evento: DragEvent) => void;
+  };
+  existentes: FotoExistente[];
+  vistos: Vista[];
+  onQuitar: (indice: number) => void;
+  onQuitarExistente?: (clave: string) => void;
+}) {
+  const pista = useRef<HTMLDivElement>(null);
+  const [puedeIzquierda, setPuedeIzquierda] = useState(false);
+  const [puedeDerecha, setPuedeDerecha] = useState(false);
+  const movil = useVistaMovil();
+  const textos = textosAdmin.nuevaCampana;
+
+  function medir() {
+    const nodo = pista.current;
+    if (!nodo) return;
+    setPuedeIzquierda(nodo.scrollLeft > 1);
+    setPuedeDerecha(nodo.scrollLeft + nodo.clientWidth < nodo.scrollWidth - 1);
+  }
+
+  useEffect(() => {
+    medir();
+    const nodo = pista.current;
+    if (!nodo || typeof ResizeObserver === 'undefined') return;
+    const observador = new ResizeObserver(medir);
+    observador.observe(nodo);
+    return () => observador.disconnect();
+  }, [existentes.length, vistos.length]);
+
+  function desplazar(direccion: -1 | 1) {
+    const nodo = pista.current;
+    if (!nodo) return;
+    const foto = nodo.querySelector('[data-foto]');
+    const paso = (foto?.getBoundingClientRect().width ?? 96) + 12;
+    nodo.scrollBy({ left: direccion * paso, behavior: 'smooth' });
+  }
+
+  const ampliables: Array<
+    FotoAmpliable & ({ tipo: 'existente'; clave: string } | { tipo: 'nueva'; indice: number })
+  > = [
+    ...existentes.flatMap((foto) =>
+      foto.src ? [{ src: foto.src, alt: foto.nombre, tipo: 'existente' as const, clave: foto.clave }] : [],
+    ),
+    ...vistos.map((visto, indice) => ({
+      src: visto.url,
+      alt: visto.nombre,
+      tipo: 'nueva' as const,
+      indice,
+    })),
+  ];
+
+  function quitarEnVisor(posicion: number) {
+    const foto = ampliables[posicion];
+    if (!foto) return;
+    if (foto.tipo === 'existente') onQuitarExistente?.(foto.clave);
+    else onQuitar(foto.indice);
+  }
+
+  return (
+    <FotosConVisor fotos={ampliables} onQuitar={quitarEnVisor}>
+      {(abrir) => (
+    <div {...soltar} className={cn('flex gap-3', movil ? 'flex-col' : 'items-start')}>
+      <label
+        htmlFor={id}
+        className={cn(
+          'flex shrink-0 cursor-pointer items-center justify-center rounded-admin-control border border-dashed bg-crema-tono px-4 t-control text-negro',
+          movil ? 'h-(--size-control-admin) w-full' : 'h-mosaico-foto w-agregar-foto',
+          bordeSoltar,
+        )}
+      >
+        {texto}
+      </label>
+      <div className={cn('relative min-w-0', movil ? 'w-full' : 'flex-1')}>
+      <div
+        ref={pista}
+        onScroll={medir}
+        className="flex flex-nowrap items-start gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {existentes.map((foto) => (
+          <span
+            key={foto.clave}
+            data-foto=""
+            className="relative size-mosaico-foto shrink-0 overflow-hidden rounded-admin-control bg-crema-tono"
+          >
+            {foto.src ? (
+              <button
+                type="button"
+                className="size-full cursor-pointer"
+                aria-label={etiquetaDeAmpliacion(
+                  ampliables.findIndex((item) => item.src === foto.src),
+                  ampliables.length,
+                )}
+                onClick={() => abrir(ampliables.findIndex((item) => item.src === foto.src))}
+              >
+                <img src={foto.src} alt={foto.nombre} className="size-full object-cover" />
+              </button>
+            ) : null}
+            {onQuitarExistente ? (
+              <BotonQuitar onClick={() => onQuitarExistente(foto.clave)} />
+            ) : null}
+          </span>
+        ))}
+        {vistos.map((visto, indice) => (
+          <span
+            key={visto.url}
+            data-foto=""
+            className="relative size-mosaico-foto shrink-0 overflow-hidden rounded-admin-control bg-crema-tono"
+          >
+            <button
+              type="button"
+              className="size-full cursor-pointer"
+              aria-label={etiquetaDeAmpliacion(
+                ampliables.findIndex((item) => item.src === visto.url),
+                ampliables.length,
+              )}
+              onClick={() => abrir(ampliables.findIndex((item) => item.src === visto.url))}
+            >
+              <img src={visto.url} alt={visto.nombre} className="size-full object-cover" />
+            </button>
+            <BotonQuitar onClick={() => onQuitar(indice)} />
+          </span>
+        ))}
+      </div>
+      {movil && (puedeIzquierda || puedeDerecha) ? (
+        <div className="mt-2 flex justify-end gap-2">
+          <BotonFila
+            etiqueta={textos.fotosAnteriores}
+            flotante={false}
+            disabled={!puedeIzquierda}
+            onClick={() => desplazar(-1)}
+          >
+            <ChevronLeft className="size-5" aria-hidden="true" />
+          </BotonFila>
+          <BotonFila
+            etiqueta={textos.masFotos}
+            flotante={false}
+            disabled={!puedeDerecha}
+            onClick={() => desplazar(1)}
+          >
+            <ChevronRight className="size-5" aria-hidden="true" />
+          </BotonFila>
+        </div>
+      ) : null}
+      {!movil && puedeIzquierda ? (
+        <BotonFila
+          etiqueta={textos.fotosAnteriores}
+          className="left-1"
+          onClick={() => desplazar(-1)}
+        >
+          <ChevronLeft className="size-4" aria-hidden="true" />
+        </BotonFila>
+      ) : null}
+      {!movil && puedeDerecha ? (
+        <BotonFila etiqueta={textos.masFotos} className="right-1" onClick={() => desplazar(1)}>
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </BotonFila>
+      ) : null}
+      </div>
+    </div>
+      )}
+    </FotosConVisor>
+  );
+}
+
+function BotonFila({
+  etiqueta,
+  className,
+  onClick,
+  children,
+  flotante = true,
+  disabled = false,
+}: {
+  etiqueta: string;
+  className?: string;
+  onClick: () => void;
+  children: ReactNode;
+  /** Sobre la foto en escritorio. En móvil va debajo de la fila. */
+  flotante?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={etiqueta}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        'flex cursor-pointer items-center justify-center rounded-full bg-naranja text-blanco shadow-soft disabled:cursor-default disabled:opacity-40',
+        flotante ? 'absolute top-1/2 z-10 size-9 -translate-y-1/2' : 'size-11',
+        className,
+      )}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -248,39 +465,16 @@ export function ZonaFotos({
           />
         </div>
       ) : variante === 'mosaico' ? (
-        <div {...soltar} className="flex flex-wrap items-start gap-3">
-          <label
-            htmlFor={id}
-            className={cn(
-              'flex h-mosaico-foto w-agregar-foto cursor-pointer items-center justify-center rounded-admin-control border border-dashed bg-crema-tono px-4 t-control text-negro',
-              bordeSoltar,
-            )}
-          >
-            {texto}
-          </label>
-          {existentes.map((foto) => (
-            <span
-              key={foto.clave}
-              className="relative size-mosaico-foto overflow-hidden rounded-admin-control bg-crema-tono"
-            >
-              {foto.src ? (
-                <img src={foto.src} alt={foto.nombre} className="size-full object-cover" />
-              ) : null}
-              {onQuitarExistente ? (
-                <BotonQuitar onClick={() => onQuitarExistente(foto.clave)} />
-              ) : null}
-            </span>
-          ))}
-          {vistos.map((visto, indice) => (
-            <span
-              key={visto.url}
-              className="relative size-mosaico-foto overflow-hidden rounded-admin-control bg-crema-tono"
-            >
-              <img src={visto.url} alt={visto.nombre} className="size-full object-cover" />
-              <BotonQuitar onClick={() => quitar(indice)} />
-            </span>
-          ))}
-        </div>
+        <FilaMosaico
+          id={id}
+          texto={texto}
+          bordeSoltar={bordeSoltar}
+          soltar={soltar}
+          existentes={existentes}
+          vistos={vistos}
+          onQuitar={quitar}
+          onQuitarExistente={onQuitarExistente}
+        />
       ) : vistos.length === 0 && existentes.length === 0 ? (
         <label
           htmlFor={id}

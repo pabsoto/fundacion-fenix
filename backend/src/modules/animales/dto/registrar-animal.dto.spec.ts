@@ -29,6 +29,16 @@ async function revisar(cambios: object): Promise<{
   };
 }
 
+describe('RegistrarAnimalDto direccionAdoptante', () => {
+  it('es opcional y un valor vacío queda en null', async () => {
+    for (const vacio of [undefined, null, '', '   ']) {
+      const { dto, mensajes } = await revisar({ direccionAdoptante: vacio });
+      expect(mensajes, String(vacio)).toEqual([]);
+      expect(dto.direccionAdoptante ?? null, String(vacio)).toBeNull();
+    }
+  });
+});
+
 describe('RegistrarAnimalDto telefonoAdoptante', () => {
   it('es opcional y un valor vacío queda en null', async () => {
     await expect(revisar({})).resolves.toMatchObject({ mensajes: [] });

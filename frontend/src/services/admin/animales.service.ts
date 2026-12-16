@@ -142,7 +142,6 @@ function cuerpoApi(entrada: AnimalEntrada) {
     edadUnidad: entrada.edad ? (entrada.edad.unidad === 'meses' ? 'meses' : 'anios') : null,
     fechaIngreso: entrada.fechaIngreso,
     adoptado,
-    // Si falta la dirección, el API rechaza la adopción.
     ...(adoptado
       ? {
           nombreAdoptante: entrada.adoptadoPor,

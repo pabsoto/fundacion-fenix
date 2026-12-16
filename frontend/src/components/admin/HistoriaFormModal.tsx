@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { Calendar, ChevronDown } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { Calendar, ChevronDown, X } from 'lucide-react'
 import { BotonPildora } from '@/components/admin/ui/BotonPildora'
 import { CampoTexto } from '@/components/admin/ui/CampoTexto'
 import { Interruptor } from '@/components/admin/ui/Interruptor'
@@ -23,6 +24,43 @@ type HistoriaFormModalProps = {
   error: string | null
   onCerrar: () => void
   onGuardar: (datos: DatosHistoria) => void
+  /** En móvil ocupa toda la pantalla, igual que campañas y animales. */
+  pantallaCompleta?: boolean
+}
+
+function PantallaHistoria({
+  titulo,
+  onCerrar,
+  pie,
+  children,
+}: {
+  titulo: string
+  onCerrar: () => void
+  pie?: ReactNode
+  children: ReactNode
+  abierto?: boolean
+}) {
+  return createPortal(
+    <div className="bg-crema fixed inset-0 z-50 flex flex-col pt-[env(safe-area-inset-top,0px)]">
+      <header className="flex items-center gap-3 px-4 py-1.5">
+        <button
+          type="button"
+          className="border-linea flex size-11 items-center justify-center rounded-pill border"
+          aria-label={textosAdmin.contenido.historiasForm.cerrar}
+          onClick={onCerrar}
+        >
+          <X className="size-4" aria-hidden="true" />
+        </button>
+        <h1 className="t-pantalla-movil text-negro">{titulo}</h1>
+      </header>
+      <div className="bg-linea h-px" />
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-5 pb-4">{children}</div>
+      <div className="border-linea bg-blanco flex items-center gap-3 border-t px-4 pt-3 pb-[max(2.125rem,env(safe-area-inset-bottom,0px))]">
+        {pie}
+      </div>
+    </div>,
+    document.body,
+  )
 }
 
 function vacio(): FormularioHistoria {
@@ -60,6 +98,7 @@ export function HistoriaFormModal({
   error,
   onCerrar,
   onGuardar,
+  pantallaCompleta = false,
 }: HistoriaFormModalProps) {
   const textos = textosAdmin.contenido.historiasForm
   const baseId = useId()
@@ -131,9 +170,19 @@ export function HistoriaFormModal({
     fotoGuardada && !formulario.foto
       ? [{ clave: 'actual', src: fotoGuardada.url, nombre: textos.miniatura(historia?.animalNombre ?? '') }]
       : []
+  const Marco = pantallaCompleta ? PantallaHistoria : ModalAdmin
+
+  useEffect(() => {
+    if (!pantallaCompleta) return
+    function alTeclado(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !guardando) onCerrar()
+    }
+    document.addEventListener('keydown', alTeclado)
+    return () => document.removeEventListener('keydown', alTeclado)
+  }, [pantallaCompleta, guardando, onCerrar])
 
   return (
-    <ModalAdmin
+    <Marco
       abierto
       titulo={historia ? textos.editarTitulo : textos.nueva}
       onCerrar={() => {
@@ -144,7 +193,12 @@ export function HistoriaFormModal({
           <BotonPildora variante="ghost" disabled={guardando} onClick={onCerrar}>
             {textosAdmin.supuestos.cancelar}
           </BotonPildora>
-          <BotonPildora disabled={guardando} aria-busy={guardando} onClick={guardar}>
+          <BotonPildora
+            disabled={guardando}
+            aria-busy={guardando}
+            className={pantallaCompleta ? 'min-w-0 flex-1' : undefined}
+            onClick={guardar}
+          >
             {guardando
               ? textosAdmin.supuestos.guardando
               : historia
@@ -325,6 +379,6 @@ export function HistoriaFormModal({
           <TarjetaHistoria story={vista} lang={idioma} encajarFoto className="w-full" />
         </div>
       </form>
-    </ModalAdmin>
+    </Marco>
   )
 }

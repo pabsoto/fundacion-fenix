@@ -374,9 +374,16 @@ describe('PanelHistorias', () => {
       expect(screen.getByRole('button', { name: 'Ocultar «Luna encontró un hogar»' })).toBeTruthy()
       expect(screen.queryByRole('button', { name: 'Mostrar «Max sigue en casa»' })).toBeNull()
 
+      fireEvent.click(screen.getByRole('button', { name: 'Nueva historia' }))
+      expect(screen.queryByRole('dialog', { name: 'Nueva historia' })).toBeNull()
+      expect(screen.getByRole('heading', { name: 'Nueva historia' })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+      expect(screen.queryByRole('heading', { name: 'Nueva historia' })).toBeNull()
+
       fireEvent.click(screen.getByRole('button', { name: /Max sigue en casa/ }))
       expect(screen.getByRole('button', { name: 'Mostrar «Max sigue en casa»' })).toBeTruthy()
-      expect(screen.queryByText('Familia Quispe')).toBeNull()
+      expect(screen.getByRole('button', { name: 'Ocultar «Luna encontró un hogar»' })).toBeTruthy()
+      expect(screen.getByText('Familia Quispe')).toBeTruthy()
 
       const resumen = screen.getByRole('button', { name: /historias · 1 visible · 1 oculta/ })
       expect(resumen.getAttribute('aria-expanded')).toBe('false')

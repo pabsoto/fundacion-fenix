@@ -589,6 +589,7 @@ export function AdminCampanasPage() {
             if (!campana.editable) return;
             setModal(campana);
           }}
+          onReabrir={(campana) => setCierre({ campana, accion: 'reabrir' })}
           onCargarMas={() => irAPagina(pagina + 1)}
           cargandoMas={cambiando}
           onExport={alExportar}
