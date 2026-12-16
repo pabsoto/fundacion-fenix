@@ -30,6 +30,8 @@ export type DatosHistoria = {
   fechaHistoria: string
   visible: boolean
   foto: File | null
+  /** La foto ya guardada se quita al guardar, si no hay un archivo nuevo. */
+  quitarFoto: boolean
 }
 
 export type ErroresHistoria = Partial<
@@ -106,6 +108,7 @@ export function validarHistoria(
       fechaHistoria: formulario.fechaHistoria,
       visible: formulario.visible,
       foto: formulario.foto,
+      quitarFoto: false,
     },
   }
 }

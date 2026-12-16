@@ -16,6 +16,7 @@ describe('calcularResumen', () => {
     expect(resumen.enLaFundacion).toEqual({ cantidad: 4, registrados: 8 });
     expect(resumen.adopcionesDelAnio).toEqual({ cantidad: 4, anio: 2026 });
     expect(resumen.diasHastaAdoptar).toBe(196);
+    expect(resumen.anios).toEqual([2026, 2025]);
     expect(resumen.espera.map((animal) => [animal.nombre, animal.dias])).toEqual([
       ['Pelusa', 215],
       ['Apolo', 169],
@@ -23,7 +24,6 @@ describe('calcularResumen', () => {
       ['Toby', 42],
     ]);
     expect(resumen.serie).toEqual([
-      { anio: 2025, mes: 12, ingresos: 1, adopciones: 0 },
       { anio: 2026, mes: 1, ingresos: 0, adopciones: 1 },
       { anio: 2026, mes: 2, ingresos: 1, adopciones: 0 },
       { anio: 2026, mes: 3, ingresos: 1, adopciones: 0 },
@@ -35,6 +35,7 @@ describe('calcularResumen', () => {
       { anio: 2026, mes: 9, ingresos: 1, adopciones: 0 },
       { anio: 2026, mes: 10, ingresos: 0, adopciones: 1 },
       { anio: 2026, mes: 11, ingresos: 0, adopciones: 0 },
+      { anio: 2026, mes: 12, ingresos: 0, adopciones: 0 },
     ]);
   });
 

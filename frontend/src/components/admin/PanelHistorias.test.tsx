@@ -156,6 +156,7 @@ describe('PanelHistorias', () => {
       visible: false,
       foto: null,
       tieneFoto: false,
+      quitarFoto: false,
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Editar «Luna encontró un hogar»' }))
@@ -165,8 +166,29 @@ describe('PanelHistorias', () => {
     expect(vi.mocked(guardarHistoria).mock.calls[1]?.[0]).toMatchObject({
       id: 'h1',
       tieneFoto: true,
+      quitarFoto: false,
       entrada: { tituloEs: 'Título editado' },
     })
+  })
+
+  it('quita la foto guardada y no deja publicarla sin otra', async () => {
+    render(<PanelHistorias />)
+    expect((await screen.findAllByText('Luna encontró un hogar')).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Editar «Luna encontró un hogar»' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar foto' }))
+    expect(screen.queryByRole('button', { name: 'Quitar foto' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findByText('Para mostrarla en el sitio hace falta una foto.')).toBeTruthy()
+    expect(guardarHistoria).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('switch', { name: /Visible/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(guardarHistoria).toHaveBeenCalledTimes(1))
+    expect(guardarHistoria).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'h1', foto: null, quitarFoto: true, visible: false, tieneFoto: false }),
+    )
   })
 
   it('oculta sin confirmación y elimina solo después de confirmar', async () => {

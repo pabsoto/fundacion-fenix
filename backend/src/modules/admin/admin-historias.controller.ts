@@ -236,6 +236,32 @@ export class AdminHistoriasController {
     return this.fotos.subir(id, archivo, this.administradorId(request));
   }
 
+  @Delete(':id/foto')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @ApiSecurity({ cookieAuth: [], csrfToken: [] })
+  @ApiOperation({
+    summary: 'Quitar la fotografía de una historia',
+    description:
+      'Borra el archivo de Storage y oculta la historia: no puede quedar publicada sin foto.',
+  })
+  @ApiNoContentResponse({ description: 'La fotografía se quitó.' })
+  @ApiBadRequestResponse({
+    description: 'El identificador no es un UUID.',
+    type: ErrorResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description: 'La historia no existe o no tiene fotografía.',
+    type: ErrorResponseDto,
+  })
+  quitarFoto(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: PeticionConSesion,
+  ): Promise<void> {
+    return this.fotos.quitar(id, this.administradorId(request));
+  }
+
   private administradorId(request: PeticionConSesion): string {
     const administradorId = request.administradorSesion?.id;
     if (!administradorId) {

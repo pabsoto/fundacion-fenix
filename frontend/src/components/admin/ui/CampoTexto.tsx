@@ -40,6 +40,11 @@ export function CampoTexto({
   toque = false,
 }: CampoTextoProps) {
   const errorId = error ? `${id}-error` : undefined;
+  // type="number" deja el signo menos y cambia el valor con la rueda. Un contador es texto de dígitos.
+  const esContador = tipo === 'number';
+  function emitir(valorEntrada: string) {
+    onChange(esContador ? valorEntrada.replace(/\D/g, '') : valorEntrada);
+  }
   const claseToque = toque
     ? 'max-w-full text-base! scroll-mb-[calc(var(--spacing-contenido-bajo-barra)+env(safe-area-inset-bottom,0px))]'
     : null;
@@ -47,7 +52,7 @@ export function CampoTexto({
     'w-full rounded-admin-control border border-linea bg-blanco px-4 t-control text-negro placeholder:text-placeholder',
     multilinea ? 'h-area-admin resize-none pt-3.5' : 'h-(--size-control-admin)',
     icono && 'pr-10',
-    tipo === 'number' &&
+    esContador &&
       '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
     tipo === 'date' &&
       'relative [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0',
@@ -70,14 +75,15 @@ export function CampoTexto({
             lang={idioma}
             aria-invalid={error ? true : undefined}
             aria-describedby={errorId}
-            onChange={(event) => onChange(event.target.value)}
+            onChange={(event) => emitir(event.target.value)}
             className={claseToque ? cn(claseCampo, claseToque) : claseCampo}
           />
         ) : (
         <input
           id={id}
-          type={tipo}
-          inputMode={inputMode}
+          type={esContador ? 'text' : tipo}
+          inputMode={inputMode ?? (esContador ? 'numeric' : undefined)}
+          pattern={esContador ? '[0-9]*' : undefined}
           maxLength={maxLength}
           autoComplete={autoComplete}
           value={valor}
@@ -86,7 +92,7 @@ export function CampoTexto({
           lang={idioma}
           aria-invalid={error ? true : undefined}
           aria-describedby={errorId}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => emitir(event.target.value)}
           className={claseToque ? cn(claseCampo, claseToque) : claseCampo}
         />
         )}

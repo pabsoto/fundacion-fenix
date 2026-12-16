@@ -11,7 +11,6 @@ import {
 } from '@/types/admin';
 
 const DIA_MS = 24 * 60 * 60 * 1000;
-const MESES_GRAFICA = 12;
 const ESPERA_MAXIMA = 4;
 
 function instante(iso: string): number | null {
@@ -50,38 +49,38 @@ function claveMes(iso: string): string {
   return `${Number(anio)}-${Number(mes)}`;
 }
 
-function serieVacia(hoy: Date): PuntoMensual[] {
-  const puntos: PuntoMensual[] = [];
-  const cursor = new Date(hoy.getFullYear(), hoy.getMonth() - (MESES_GRAFICA - 1), 1);
-  for (let indice = 0; indice < MESES_GRAFICA; indice += 1) {
-    puntos.push({
-      anio: cursor.getFullYear(),
-      mes: cursor.getMonth() + 1,
-      ingresos: 0,
-      adopciones: 0,
-    });
-    cursor.setMonth(cursor.getMonth() + 1);
-  }
-  return puntos;
-}
-
-function contarSerie(animales: Animal[], hoy: Date): PuntoMensual[] {
-  const puntos = serieVacia(hoy);
-  const indice = new Map(puntos.map((punto, posicion) => [`${punto.anio}-${punto.mes}`, posicion]));
+function serieDelAnio(animales: Animal[], anio: number): PuntoMensual[] {
+  const puntos: PuntoMensual[] = Array.from({ length: 12 }, (_, indice) => ({
+    anio,
+    mes: indice + 1,
+    ingresos: 0,
+    adopciones: 0,
+  }));
 
   for (const animal of animales) {
     if (!animal.fechaIngreso || instante(animal.fechaIngreso) === null) continue;
 
-    const ingreso = indice.get(claveMes(animal.fechaIngreso));
-    if (ingreso !== undefined) puntos[ingreso].ingresos += 1;
+    const [anioIngreso, mesIngreso] = claveMes(animal.fechaIngreso).split('-').map(Number);
+    if (anioIngreso === anio) puntos[mesIngreso - 1].ingresos += 1;
 
     if (animal.fechaAdopcion && instante(animal.fechaAdopcion) !== null) {
-      const adopcion = indice.get(claveMes(animal.fechaAdopcion));
-      if (adopcion !== undefined) puntos[adopcion].adopciones += 1;
+      const [anioAdopcion, mesAdopcion] = claveMes(animal.fechaAdopcion).split('-').map(Number);
+      if (anioAdopcion === anio) puntos[mesAdopcion - 1].adopciones += 1;
     }
   }
 
   return puntos;
+}
+
+function aniosDe(animales: Animal[], anioActual: number): number[] {
+  const anios = new Set<number>([anioActual]);
+  for (const animal of animales) {
+    for (const iso of [animal.fechaIngreso, animal.fechaAdopcion]) {
+      if (!iso || instante(iso) === null) continue;
+      anios.add(Number(iso.slice(0, 4)));
+    }
+  }
+  return [...anios].sort((a, b) => b - a);
 }
 
 /** Arma el resumen a partir de las listas. `hoy` solo cambia en pruebas. */
@@ -89,6 +88,7 @@ export function calcularResumen(
   campanas: ContadoresCampana[],
   animales: Animal[],
   hoy: Date = new Date(),
+  anioGrafica?: number,
 ): Resumen {
   const hoyIso = isoLocal(hoy);
   const anio = hoy.getFullYear();
@@ -148,14 +148,18 @@ export function calcularResumen(
       muestras.length === 0
         ? null
         : Math.round(muestras.reduce((suma, dias) => suma + dias, 0) / muestras.length),
-    serie: contarSerie(animales, hoy),
+    anios: aniosDe(animales, anio),
+    serie: serieDelAnio(animales, anioGrafica ?? anio),
     espera,
   };
 }
 
-export async function getResumen(): Promise<Resumen> {
-  if (!DEMO_SHOWCASE) return pedirJson<Resumen>('/admin/resumen');
+export async function getResumen(anio?: number): Promise<Resumen> {
+  if (!DEMO_SHOWCASE) {
+    const consulta = anio == null ? '' : `?anio=${encodeURIComponent(String(anio))}`;
+    return pedirJson<Resumen>(`/admin/resumen${consulta}`);
+  }
   // DEMO: con datos simulados el resumen se arma en el navegador con las listas de ejemplo.
   const [campanas, animales] = await Promise.all([listTodasCampanasDemo(), listTodosAnimalesDemo()]);
-  return calcularResumen(campanas, animales);
+  return calcularResumen(campanas, animales, new Date(), anio);
 }

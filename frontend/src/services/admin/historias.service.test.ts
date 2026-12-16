@@ -167,4 +167,23 @@ describe('historias del panel', () => {
     expect(fetchMock.mock.calls[1]?.[0]).toBe('http://localhost:3000/api/admin/historias/h1')
     expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ method: 'DELETE' })
   })
+
+  it('al guardar sin archivo nuevo quita la foto ya guardada', async () => {
+    fetchMock
+      .mockResolvedValueOnce(respuesta(historia({ foto: { url: 'https://cdn.test/luna.jpg', ancho: 800, alto: 600 } })))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+
+    const resultado = await guardarHistoria({
+      id: 'h1',
+      entrada,
+      visible: false,
+      foto: null,
+      tieneFoto: false,
+      quitarFoto: true,
+    })
+
+    expect(resultado.historia?.foto).toBeNull()
+    expect(fetchMock.mock.calls[1]?.[0]).toBe('http://localhost:3000/api/admin/historias/h1/foto')
+    expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ method: 'DELETE' })
+  })
 })

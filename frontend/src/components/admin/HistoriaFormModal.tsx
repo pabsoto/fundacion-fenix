@@ -67,6 +67,7 @@ export function HistoriaFormModal({
   const [errores, setErrores] = useState<ErroresHistoria>({})
   const [idioma, setIdioma] = useState<'es' | 'en'>('es')
   const [local, setLocal] = useState<{ url: string; ancho?: number; alto?: number } | null>(null)
+  const [fotoQuitada, setFotoQuitada] = useState(false)
   const urlRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -81,6 +82,7 @@ export function HistoriaFormModal({
 
   async function alElegirFoto(archivos: File[]) {
     const archivo = archivos[0] ?? null
+    if (archivo) setFotoQuitada(false)
     asignar('foto', archivo)
     if (urlRef.current) URL.revokeObjectURL(urlRef.current)
     if (!archivo) {
@@ -98,16 +100,20 @@ export function HistoriaFormModal({
 
   function guardar() {
     if (guardando) return
-    const resultado = validarHistoria(formulario, Boolean(historia?.foto))
+    const resultado = validarHistoria(formulario, Boolean(historia?.foto) && !fotoQuitada)
     if (!resultado.ok) {
       setErrores(resultado.errores)
       return
     }
     setErrores({})
-    onGuardar(resultado.datos)
+    onGuardar({
+      ...resultado.datos,
+      quitarFoto: fotoQuitada && !resultado.datos.foto,
+    })
   }
 
-  const fotoUrl = local?.url ?? historia?.foto?.url
+  const fotoGuardada = fotoQuitada ? null : (historia?.foto ?? null)
+  const fotoUrl = local?.url ?? fotoGuardada?.url
   const vista: Story = {
     id: historia?.id ?? 'vista-previa',
     animalName: formulario.animalNombre,
@@ -116,12 +122,13 @@ export function HistoriaFormModal({
     author: formulario.autorNombre.trim() || undefined,
     date: formulario.fechaHistoria,
     photo: fotoUrl,
-    photoWidth: local?.ancho ?? historia?.foto?.ancho,
-    photoHeight: local?.alto ?? historia?.foto?.alto,
+    photoWidth: local?.ancho ?? fotoGuardada?.ancho,
+    photoHeight: local?.alto ?? fotoGuardada?.alto,
   }
-  const existentes: FotoExistente[] = historia?.foto
-    ? [{ clave: 'actual', src: historia.foto.url, nombre: textos.miniatura(historia.animalNombre) }]
-    : []
+  const existentes: FotoExistente[] =
+    fotoGuardada && !formulario.foto
+      ? [{ clave: 'actual', src: fotoGuardada.url, nombre: textos.miniatura(historia?.animalNombre ?? '') }]
+      : []
 
   return (
     <ModalAdmin
@@ -165,6 +172,7 @@ export function HistoriaFormModal({
           id={`${baseId}-titulo-es`}
           etiqueta={textos.titulo}
           valor={formulario.tituloEs}
+          placeholder={textos.tituloPlaceholder}
           error={errores.tituloEs}
           idioma="es"
           deshabilitado={guardando}
@@ -174,6 +182,7 @@ export function HistoriaFormModal({
           id={`${baseId}-titulo-en`}
           etiqueta={textos.tituloEn}
           valor={formulario.tituloEn}
+          placeholder={textos.tituloEnPlaceholder}
           error={errores.tituloEn}
           idioma="en"
           deshabilitado={guardando}
@@ -183,6 +192,7 @@ export function HistoriaFormModal({
           id={`${baseId}-texto-es`}
           etiqueta={textos.texto}
           valor={formulario.textoEs}
+          placeholder={textos.textoPlaceholder}
           multilinea
           error={errores.textoEs}
           idioma="es"
@@ -193,6 +203,7 @@ export function HistoriaFormModal({
           id={`${baseId}-texto-en`}
           etiqueta={textos.textoEn}
           valor={formulario.textoEn}
+          placeholder={textos.textoEnPlaceholder}
           multilinea
           error={errores.textoEn}
           idioma="en"
@@ -203,6 +214,7 @@ export function HistoriaFormModal({
           id={`${baseId}-autor`}
           etiqueta={textos.autor}
           valor={formulario.autorNombre}
+          placeholder={textos.autorPlaceholder}
           error={errores.autorNombre}
           deshabilitado={guardando}
           onChange={(valor) => asignar('autorNombre', valor)}
@@ -225,7 +237,11 @@ export function HistoriaFormModal({
             texto={textos.foto}
             nota={textos.notaFoto}
             archivos={formulario.foto ? [formulario.foto] : []}
-            existentes={formulario.foto ? [] : existentes}
+            existentes={existentes}
+            onQuitarExistente={() => {
+              setFotoQuitada(true)
+              void alElegirFoto([])
+            }}
             onArchivos={(archivos) => void alElegirFoto(archivos)}
           />
           {errores.foto ? (

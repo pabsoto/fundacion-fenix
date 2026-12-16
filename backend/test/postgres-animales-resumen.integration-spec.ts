@@ -377,21 +377,19 @@ describe.skipIf(!URL_PRUEBAS)(
         expect(espera[2].dias).toBe(100);
       });
 
-      it('entrega doce meses consecutivos terminando en el mes actual', async () => {
-        const { serie } = await resumen.obtener();
+      it('entrega enero a diciembre del año en curso', async () => {
+        const { serie, anios } = await resumen.obtener();
         const [{ anio, mes }] = await base.query(
           `SELECT extract(year from ${HOY})::int AS anio, extract(month from ${HOY})::int AS mes`,
         );
 
         expect(serie).toHaveLength(12);
-        expect(serie[11]).toMatchObject({ anio, mes });
-        const indices = serie.map((punto) => punto.anio * 12 + punto.mes);
-        indices.slice(1).forEach((indice, posicion) => {
-          expect(indice).toBe(indices[posicion] + 1);
-        });
-        // Espera 5 ingresó hoy y Espera 4 el último día del mes anterior.
-        expect(serie[11].ingresos).toBeGreaterThanOrEqual(1);
-        expect(serie[10].ingresos).toBeGreaterThanOrEqual(1);
+        expect(serie[0]).toMatchObject({ anio, mes: 1 });
+        expect(serie[11]).toMatchObject({ anio, mes: 12 });
+        expect(anios).toContain(anio);
+        // Espera 5 ingresó hoy.
+        expect(serie[mes - 1]?.ingresos).toBeGreaterThanOrEqual(1);
+        if (mes > 1) expect(serie[mes - 2]?.ingresos).toBeGreaterThanOrEqual(1);
       });
 
       it('devuelve nulo y listas vacías sin animales', async () => {

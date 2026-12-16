@@ -57,4 +57,31 @@ describe('CampanaFormModal', () => {
     expect(interruptor.getAttribute('aria-checked')).toBe('false');
     expect(screen.getByLabelText('Fecha (opcional)')).toBeTruthy();
   });
+
+  it('en un contador solo deja dígitos, así que un negativo no entra', () => {
+    render(<CampanaFormModal campana={null} onCerrar={() => undefined} onGuardada={() => undefined} />);
+
+    const campo = screen.getByLabelText('Perros machos *');
+    expect(campo.getAttribute('type')).toBe('text');
+    expect(campo.getAttribute('inputmode')).toBe('numeric');
+
+    fireEvent.change(campo, { target: { value: '-25' } });
+
+    expect((campo as HTMLInputElement).value).toBe('25');
+  });
+
+  it('acepta una foto soltada sobre agregar fotos', () => {
+    render(<CampanaFormModal campana={null} onCerrar={() => undefined} onGuardada={() => undefined} />);
+
+    const zona = screen.getByText(/Agregar fotos/).parentElement;
+    const archivo = new File(['foto'], 'jornada.jpg', { type: '' });
+    fireEvent.drop(zona as HTMLElement, {
+      dataTransfer: {
+        files: [archivo],
+        types: ['Files'],
+      },
+    });
+
+    expect(screen.getByAltText('jornada.jpg')).toBeTruthy();
+  });
 });

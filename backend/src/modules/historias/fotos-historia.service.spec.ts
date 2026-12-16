@@ -100,6 +100,35 @@ describe('FotosHistoriaService', () => {
     expect(storage.subir).not.toHaveBeenCalled();
   });
 
+  it('borra la foto, la oculta y luego limpia Storage', async () => {
+    await servicio.quitar(HISTORIA_ID, ADMIN_ID);
+
+    expect(repositorio.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fotoRuta: null,
+        fotoAncho: null,
+        fotoAlto: null,
+        visible: false,
+        actualizadoPorId: ADMIN_ID,
+      }),
+    );
+    expect(storage.eliminar).toHaveBeenCalledExactlyOnceWith(RUTA_ANTERIOR);
+  });
+
+  it('no borra Storage si la historia no tiene fotografía', async () => {
+    repositorio.findOne.mockResolvedValue({
+      id: HISTORIA_ID,
+      fotoRuta: null,
+      creadoEn: new Date(),
+      actualizadoEn: new Date(),
+    });
+
+    await expect(servicio.quitar(HISTORIA_ID, ADMIN_ID)).rejects.toThrow(
+      NotFoundException,
+    );
+    expect(storage.eliminar).not.toHaveBeenCalled();
+  });
+
   it('responde 503 y no guarda nada si Storage falla', async () => {
     storage.subir.mockRejectedValue(new Error('Storage caído'));
 

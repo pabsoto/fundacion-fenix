@@ -72,9 +72,18 @@ export class ResumenAdminDto {
   readonly diasHastaAdoptar: number | null;
 
   @ApiProperty({
+    type: Number,
+    isArray: true,
+    example: [2026, 2025],
+    description:
+      'Años con algún ingreso o adopción, más el año en curso. El más reciente va primero.',
+  })
+  readonly anios: number[];
+
+  @ApiProperty({
     type: PuntoMensualResumenDto,
     isArray: true,
-    description: 'Los últimos doce meses; el último es el mes actual.',
+    description: 'Enero a diciembre del año pedido. Sin año, el año en curso.',
   })
   readonly serie: PuntoMensualResumenDto[];
 

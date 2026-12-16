@@ -581,6 +581,7 @@ describe('animales, fotos de campaña y resumen del panel (e2e)', () => {
       expect(Object.keys(respuesta.body).sort()).toEqual(
         [
           'adopcionesDelAnio',
+          'anios',
           'diasHastaAdoptar',
           'enLaFundacion',
           'esterilizaciones',

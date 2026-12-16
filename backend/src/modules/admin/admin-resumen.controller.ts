@@ -1,8 +1,9 @@
-import { Controller, Get, Header, UseGuards } from '@nestjs/common';
+import { Controller, Get, Header, ParseIntPipe, Query, UseGuards } from '@nestjs/common';
 import {
   ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiQuery,
   ApiSecurity,
   ApiServiceUnavailableResponse,
   ApiTags,
@@ -27,10 +28,11 @@ export class AdminResumenController {
   @Get()
   @Header('Cache-Control', 'no-store')
   @ApiSecurity('cookieAuth')
+  @ApiQuery({ name: 'anio', required: false, type: Number })
   @ApiOperation({
     summary: 'Resumen del panel',
     description:
-      'Esterilizaciones, animales en la fundación, adopciones del año, días promedio hasta adoptar, serie de los últimos doce meses y animales que llevan más tiempo esperando.',
+      'Esterilizaciones, animales en la fundación, adopciones del año, días promedio hasta adoptar, la serie de enero a diciembre del año pedido y animales que llevan más tiempo esperando.',
   })
   @ApiOkResponse({ type: ResumenAdminDto })
   @ApiForbiddenResponse({
@@ -41,7 +43,9 @@ export class AdminResumenController {
     description: 'PostgreSQL no está disponible.',
     type: ErrorResponseDto,
   })
-  obtener(): Promise<ResumenAdminDto> {
-    return this.resumen.obtener();
+  obtener(
+    @Query('anio', new ParseIntPipe({ optional: true })) anio?: number,
+  ): Promise<ResumenAdminDto> {
+    return this.resumen.obtener(anio);
   }
 }

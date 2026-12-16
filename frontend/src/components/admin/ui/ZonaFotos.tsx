@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { X } from 'lucide-react';
 import { textosAdmin } from '@/content/textos-admin';
 import { validarImagen } from '@/schemas/imagen';
 import { Photo } from '@/components/ui/Photo';
+import { cn } from '@/lib/cn';
 
 type Vista = { nombre: string; url: string };
 
@@ -121,7 +122,9 @@ export function ZonaFotos({
 }: ZonaFotosProps) {
   const errorId = useId();
   const [error, setError] = useState<string | null>(null);
+  const [arrastrando, setArrastrando] = useState(false);
   const [vistos, setVistos] = useState<Vista[]>([]);
+  const entradas = useRef(0);
   const vistosRef = useRef(vistos);
   const archivosRef = useRef(archivos);
 
@@ -176,6 +179,48 @@ export function ZonaFotos({
     publicar(archivos.filter((_, posicion) => posicion !== indice));
   }
 
+  function puedeSoltar(evento: DragEvent) {
+    const tipos = evento.dataTransfer.types;
+    if (tipos.length === 0) return true;
+    return Array.from(tipos).includes('Files');
+  }
+
+  function alEntrar(evento: DragEvent) {
+    if (!puedeSoltar(evento)) return;
+    evento.preventDefault();
+    entradas.current += 1;
+    setArrastrando(true);
+  }
+
+  function alMover(evento: DragEvent) {
+    if (!puedeSoltar(evento)) return;
+    evento.preventDefault();
+    evento.dataTransfer.dropEffect = 'copy';
+  }
+
+  function alSalir(evento: DragEvent) {
+    if (!puedeSoltar(evento)) return;
+    evento.preventDefault();
+    entradas.current = Math.max(0, entradas.current - 1);
+    if (entradas.current === 0) setArrastrando(false);
+  }
+
+  function alSoltar(evento: DragEvent) {
+    if (!puedeSoltar(evento)) return;
+    evento.preventDefault();
+    entradas.current = 0;
+    setArrastrando(false);
+    recibir(evento.dataTransfer.files);
+  }
+
+  const soltar = {
+    onDragEnter: alEntrar,
+    onDragOver: alMover,
+    onDragLeave: alSalir,
+    onDrop: alSoltar,
+  };
+  const bordeSoltar = arrastrando ? 'border-negro' : 'border-linea';
+
   return (
     <div className="flex w-full flex-col gap-2">
       <input
@@ -190,21 +235,26 @@ export function ZonaFotos({
         }}
       />
       {variante === 'qr' ? (
-        <FilaQr
-          id={id}
-          texto={texto}
-          nota={nota}
-          vista={archivos.length > 0 ? vistos[0] : undefined}
-          existente={existentes[0]}
-          onQuitarVista={() => quitar(0)}
-          onQuitarExistente={onQuitarExistente}
-          toque={toque}
-        />
+        <div {...soltar}>
+          <FilaQr
+            id={id}
+            texto={texto}
+            nota={nota}
+            vista={archivos.length > 0 ? vistos[0] : undefined}
+            existente={existentes[0]}
+            onQuitarVista={() => quitar(0)}
+            onQuitarExistente={onQuitarExistente}
+            toque={toque}
+          />
+        </div>
       ) : variante === 'mosaico' ? (
-        <div className="flex flex-wrap items-start gap-3">
+        <div {...soltar} className="flex flex-wrap items-start gap-3">
           <label
             htmlFor={id}
-            className="flex h-mosaico-foto w-agregar-foto cursor-pointer items-center justify-center rounded-admin-control border border-dashed border-linea bg-crema-tono px-4 t-control text-negro"
+            className={cn(
+              'flex h-mosaico-foto w-agregar-foto cursor-pointer items-center justify-center rounded-admin-control border border-dashed bg-crema-tono px-4 t-control text-negro',
+              bordeSoltar,
+            )}
           >
             {texto}
           </label>
@@ -234,12 +284,22 @@ export function ZonaFotos({
       ) : vistos.length === 0 && existentes.length === 0 ? (
         <label
           htmlFor={id}
-          className="flex h-zona-foto cursor-pointer items-center justify-center rounded-admin-control border border-dashed border-linea bg-crema-tono px-4 t-control text-negro"
+          {...soltar}
+          className={cn(
+            'flex h-zona-foto cursor-pointer items-center justify-center rounded-admin-control border border-dashed bg-crema-tono px-4 t-control text-negro',
+            bordeSoltar,
+          )}
         >
           {texto}
         </label>
       ) : (
-        <div className="flex min-h-zona-foto flex-wrap items-center gap-2 rounded-admin-control border border-dashed border-linea bg-crema-tono p-2">
+        <div
+          {...soltar}
+          className={cn(
+            'flex min-h-zona-foto flex-wrap items-center gap-2 rounded-admin-control border border-dashed bg-crema-tono p-2',
+            bordeSoltar,
+          )}
+        >
           {existentes.map((foto) => (
             <span
               key={foto.clave}
@@ -256,14 +316,7 @@ export function ZonaFotos({
           {vistos.map((visto, indice) => (
             <span key={visto.url} className="relative h-14 w-14 overflow-hidden rounded-btn">
               <img src={visto.url} alt={visto.nombre} className="size-full object-cover" />
-              <button
-                type="button"
-                aria-label={textosAdmin.nuevaCampana.quitarFoto}
-                onClick={() => quitar(indice)}
-                className="absolute top-0.5 right-0.5 flex size-5 cursor-pointer items-center justify-center rounded-full bg-blanco text-negro"
-              >
-                <X className="size-3" aria-hidden="true" />
-              </button>
+              <BotonQuitar onClick={() => quitar(indice)} />
             </span>
           ))}
           <label htmlFor={id} className="cursor-pointer px-2 t-small text-negro">

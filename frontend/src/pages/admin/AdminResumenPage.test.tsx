@@ -14,6 +14,7 @@ const vacio: Resumen = {
   enLaFundacion: { cantidad: 0, registrados: 0 },
   adopcionesDelAnio: { cantidad: 0, anio: 2026 },
   diasHastaAdoptar: null,
+  anios: [2026, 2025],
   serie: [
     { anio: 2025, mes: 12, ingresos: 0, adopciones: 0 },
     { anio: 2026, mes: 1, ingresos: 0, adopciones: 0 },
@@ -38,6 +39,17 @@ describe('AdminResumenPage', () => {
     expect(screen.getByText('Todavía no hay registros.')).toBeTruthy();
     expect(screen.getByText('Dic')).toBeTruthy();
     expect(screen.getByText('Ene')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Año: 2026' })).toBeTruthy();
+  });
+
+  it('pide la serie del año elegido', async () => {
+    getResumen.mockResolvedValue(vacio);
+    render(<AdminResumenPage />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Año: 2026' }));
+    fireEvent.click(screen.getByRole('option', { name: '2025' }));
+
+    expect(getResumen).toHaveBeenLastCalledWith(2025);
   });
 
   it('reintenta después de un error', async () => {
