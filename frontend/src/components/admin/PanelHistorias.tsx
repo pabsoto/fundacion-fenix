@@ -725,16 +725,13 @@ function HistoriasMovil({
   const [resumenAbierto, setResumenAbierto] = useState(false)
   const [fabCompacto, setFabCompacto] = useState(false)
   const [abiertas, setAbiertas] = useState<string[]>(() => (seleccionId ? [seleccionId] : []))
+  const mostradas =
+    seleccionId && !abiertas.includes(seleccionId) ? [...abiertas, seleccionId] : abiertas
   const visibles = historias.filter((historia) => historia.visible).length
 
-  useEffect(() => {
-    if (!seleccionId) return
-    setAbiertas((actual) => (actual.includes(seleccionId) ? actual : [...actual, seleccionId]))
-  }, [seleccionId])
-
   function alternar(id: string) {
-    const abierta = abiertas.includes(id)
-    const siguientes = abierta ? abiertas.filter((item) => item !== id) : [...abiertas, id]
+    const abierta = mostradas.includes(id)
+    const siguientes = abierta ? mostradas.filter((item) => item !== id) : [...mostradas, id]
     setAbiertas(siguientes)
     onSeleccionar(abierta ? (siguientes.at(-1) ?? null) : id)
   }
@@ -824,7 +821,7 @@ function HistoriasMovil({
 
       <ul className="flex flex-col gap-3">
         {paginaHistorias.map((historia) => {
-          const abierta = abiertas.includes(historia.id)
+          const abierta = mostradas.includes(historia.id)
           const indice = historias.findIndex((item) => item.id === historia.id)
           return (
             <li

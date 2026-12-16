@@ -185,15 +185,12 @@ export function AdminCampanasMovil({
   const textos = textosAdmin.campanas;
   const [resumenAbierto, setResumenAbierto] = useState(false);
   const [abiertas, setAbiertas] = useState<string[]>(() => (seleccionId ? [seleccionId] : []));
-
-  useEffect(() => {
-    if (!seleccionId) return;
-    setAbiertas((actual) => (actual.includes(seleccionId) ? actual : [...actual, seleccionId]));
-  }, [seleccionId]);
+  const mostradas =
+    seleccionId && !abiertas.includes(seleccionId) ? [...abiertas, seleccionId] : abiertas;
 
   function alternar(id: string) {
-    const abierta = abiertas.includes(id);
-    const siguientes = abierta ? abiertas.filter((item) => item !== id) : [...abiertas, id];
+    const abierta = mostradas.includes(id);
+    const siguientes = abierta ? mostradas.filter((item) => item !== id) : [...mostradas, id];
     setAbiertas(siguientes);
     onSeleccionar(abierta ? (siguientes.at(-1) ?? null) : id);
   }
@@ -333,7 +330,7 @@ export function AdminCampanasMovil({
 
       <ul className="flex min-w-0 flex-col gap-3">
         {datos.items.map((campana) => {
-          const abierta = abiertas.includes(campana.id);
+          const abierta = mostradas.includes(campana.id);
           const lugarFecha = [campana.lugar, fechaCorta(campana.fecha)].filter(Boolean).join(' · ');
           return (
             <li

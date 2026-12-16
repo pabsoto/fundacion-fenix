@@ -205,17 +205,14 @@ export function AdminAnimalesMovil({
   const textos = textosAdmin.animales;
   const [resumenAbierto, setResumenAbierto] = useState(false);
   const [abiertas, setAbiertas] = useState<string[]>(() => (seleccionId ? [seleccionId] : []));
-
-  useEffect(() => {
-    if (!seleccionId) return;
-    setAbiertas((actual) => (actual.includes(seleccionId) ? actual : [...actual, seleccionId]));
-  }, [seleccionId]);
+  const mostradas =
+    seleccionId && !abiertas.includes(seleccionId) ? [...abiertas, seleccionId] : abiertas;
 
   const [fabCompacto, setFabCompacto] = useState(false);
 
   function alternar(id: string) {
-    const abierta = abiertas.includes(id);
-    const siguientes = abierta ? abiertas.filter((item) => item !== id) : [...abiertas, id];
+    const abierta = mostradas.includes(id);
+    const siguientes = abierta ? mostradas.filter((item) => item !== id) : [...mostradas, id];
     setAbiertas(siguientes);
     onSeleccionar(abierta ? (siguientes.at(-1) ?? null) : id);
   }
@@ -335,7 +332,7 @@ export function AdminAnimalesMovil({
 
       <ul className="flex flex-col gap-3">
         {datos.items.map((animal) => {
-          const abierta = abiertas.includes(animal.id);
+          const abierta = mostradas.includes(animal.id);
           const adoptado = estaAdoptado(animal);
           return (
             <li

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { VisorFotos } from '@/components/ui/GaleriaFotos'
 import { etiquetaDeAmpliacion } from '@/components/admin/ui/etiquetaAmpliacion'
 import { textosAdmin } from '@/content/textos-admin'
@@ -85,7 +85,7 @@ export function FotosConVisor({
   children: (abrir: (indice: number) => void) => React.ReactNode
 }) {
   const [indice, setIndice] = useState<number | null>(null)
-  const conservar = useRef(false)
+  const [quitarDesdeVisor, setQuitarDesdeVisor] = useState(false)
   const clave = fotos.map((foto) => foto.src).join('|')
   const [claveAnterior, setClaveAnterior] = useState(clave)
 
@@ -93,14 +93,13 @@ export function FotosConVisor({
   // desde el visor, se queda en la que ocupó su lugar.
   if (clave !== claveAnterior) {
     setClaveAnterior(clave)
-    const vinoDelVisor = conservar.current
-    conservar.current = false
-    if (!vinoDelVisor || fotos.length === 0) setIndice(null)
+    if (quitarDesdeVisor) setQuitarDesdeVisor(false)
+    if (!quitarDesdeVisor || fotos.length === 0) setIndice(null)
     else setIndice((actual) => (actual === null ? null : Math.min(actual, fotos.length - 1)))
   }
 
   function quitar(posicion: number) {
-    conservar.current = true
+    setQuitarDesdeVisor(true)
     onQuitar?.(posicion)
   }
 

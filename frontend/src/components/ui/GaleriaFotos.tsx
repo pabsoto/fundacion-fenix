@@ -294,6 +294,8 @@ export function VisorFotos({
     startIndex: indiceInicial,
   })
   const varias = fotos.length > 1
+  const tope = Math.max(0, fotos.length - 1)
+  if (indice > tope) setIndice(tope)
 
   useEffect(() => {
     onCloseRef.current = onClose
@@ -306,10 +308,6 @@ export function VisorFotos({
     }
     setIndice(Math.min(selectedIndex, Math.max(0, fotos.length - 1)))
   }, [selectedIndex, indiceInicial, fotos.length])
-
-  useEffect(() => {
-    setIndice((actual) => Math.min(actual, Math.max(0, fotos.length - 1)))
-  }, [fotos.length])
 
   useEffect(() => {
     scrollTo(indice)
