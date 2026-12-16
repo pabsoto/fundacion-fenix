@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ChevronLeft } from 'lucide-react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { ChevronDown, ChevronLeft } from 'lucide-react';
 import { textosAdmin } from '@/content/textos-admin';
 import { formatNumber } from '@/lib/format';
 import { useVistaMovil } from '@/hooks/useVistaMovil';
@@ -61,6 +61,91 @@ function PanelCargando() {
         </div>
       </div>
     </Card>
+  );
+}
+
+function FiltroAnio({
+  anio,
+  anios,
+  onCambio,
+}: {
+  anio: number;
+  anios: number[];
+  onCambio: (anio: number) => void;
+}) {
+  const textos = textosAdmin.resumen;
+  const menuId = useId();
+  const raiz = useRef<HTMLDivElement>(null);
+  const boton = useRef<HTMLButtonElement>(null);
+  const [abierto, setAbierto] = useState(false);
+  const opciones = anios.includes(anio) ? anios : [anio, ...anios];
+
+  useEffect(() => {
+    if (!abierto) return;
+    const cerrarSiFuera = (evento: PointerEvent) => {
+      if (raiz.current && !raiz.current.contains(evento.target as Node)) setAbierto(false);
+    };
+    const cerrarConEscape = (evento: KeyboardEvent) => {
+      if (evento.key !== 'Escape') return;
+      evento.preventDefault();
+      setAbierto(false);
+      boton.current?.focus();
+    };
+    document.addEventListener('pointerdown', cerrarSiFuera);
+    document.addEventListener('keydown', cerrarConEscape);
+    return () => {
+      document.removeEventListener('pointerdown', cerrarSiFuera);
+      document.removeEventListener('keydown', cerrarConEscape);
+    };
+  }, [abierto]);
+
+  return (
+    <div ref={raiz} className="relative shrink-0">
+      <button
+        ref={boton}
+        type="button"
+        className="t-chip inline-flex cursor-pointer items-center gap-1.5 rounded-pill bg-negro px-chip-admin py-chip-admin-y whitespace-nowrap text-crema"
+        aria-expanded={abierto}
+        aria-haspopup="listbox"
+        aria-controls={menuId}
+        onClick={() => setAbierto((valor) => !valor)}
+      >
+        {textos.anio(anio)}
+        <ChevronDown className="size-3.5 shrink-0" aria-hidden />
+      </button>
+      {abierto && (
+        <ul
+          id={menuId}
+          role="listbox"
+          aria-label={textos.filtrarAnio}
+          className="absolute top-full right-0 z-20 mt-2 flex w-(--size-menu-anio) flex-col gap-0.5 rounded-card border border-linea bg-blanco p-2 shadow-desplegable-admin"
+        >
+          {opciones.map((opcion) => {
+            const activo = opcion === anio;
+            return (
+              <li key={opcion} role="presentation">
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={activo}
+                  onClick={() => {
+                    onCambio(opcion);
+                    setAbierto(false);
+                    boton.current?.focus();
+                  }}
+                  className={cn(
+                    't-chip flex h-(--size-opcion-admin) w-full items-center rounded-opcion-admin px-3 text-left',
+                    activo ? 'bg-negro text-blanco' : 'text-negro',
+                  )}
+                >
+                  {opcion}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -254,7 +339,15 @@ function ListaEspera({ resumen }: { resumen: Resumen }) {
   );
 }
 
-function PanelResumenMovil({ resumen }: { resumen: Resumen }) {
+function PanelResumenMovil({
+  resumen,
+  anio,
+  onAnio,
+}: {
+  resumen: Resumen;
+  anio: number;
+  onAnio: (anio: number) => void;
+}) {
   const textos = textosAdmin.resumen;
   return (
     <div className="flex flex-col gap-(--spacing-bloque-movil)">
@@ -291,10 +384,11 @@ function PanelResumenMovil({ resumen }: { resumen: Resumen }) {
         className="flex flex-col gap-(--spacing-card-gap-movil) p-(--spacing-card-movil)"
       >
         <div className="flex flex-col gap-(--spacing-cabecera-movil)">
-          <div className="flex flex-col gap-0.5">
+          <div className="flex items-center justify-between gap-3">
             <h2 className="t-barra text-negro">{textos.grafica}</h2>
-            <p className="t-small text-negro">{textos.graficaPeriodo}</p>
+            <FiltroAnio anio={anio} anios={resumen.anios} onCambio={onAnio} />
           </div>
+          <p className="t-small text-negro">{textos.graficaNota}</p>
           <div className="flex items-center gap-leyenda-admin">
             <Leyenda color="bg-amarillo" texto={textos.ingresos} />
             <Leyenda color="bg-naranja" texto={textos.adopcionesLeyenda} />
@@ -313,7 +407,15 @@ function PanelResumenMovil({ resumen }: { resumen: Resumen }) {
   );
 }
 
-function PanelResumen({ resumen }: { resumen: Resumen }) {
+function PanelResumen({
+  resumen,
+  anio,
+  onAnio,
+}: {
+  resumen: Resumen;
+  anio: number;
+  onAnio: (anio: number) => void;
+}) {
   const textos = textosAdmin.resumen;
 
   return (
@@ -351,9 +453,12 @@ function PanelResumen({ resumen }: { resumen: Resumen }) {
               <h2 className="t-barra text-negro">{textos.grafica}</h2>
               <p className="t-small text-negro">{textos.graficaNota}</p>
             </div>
-            <div className="flex shrink-0 items-center gap-leyenda-admin">
-              <Leyenda color="bg-amarillo" texto={textos.ingresos} />
-              <Leyenda color="bg-naranja" texto={textos.adopcionesLeyenda} />
+            <div className="flex shrink-0 items-center gap-4">
+              <FiltroAnio anio={anio} anios={resumen.anios} onCambio={onAnio} />
+              <div className="flex items-center gap-leyenda-admin">
+                <Leyenda color="bg-amarillo" texto={textos.ingresos} />
+                <Leyenda color="bg-naranja" texto={textos.adopcionesLeyenda} />
+              </div>
             </div>
           </div>
           <Grafica puntos={resumen.serie} />
@@ -396,10 +501,11 @@ export function AdminResumenPage() {
   const [carga, setCarga] = useState<Carga>('cargando');
   const [intento, setIntento] = useState(0);
   const [resumen, setResumen] = useState<Resumen | null>(null);
+  const [anio, setAnio] = useState<number | null>(null);
 
   useEffect(() => {
     let vivo = true;
-    getResumen()
+    getResumen(anio ?? undefined)
       .then((datos) => {
         if (!vivo) return;
         setResumen(datos);
@@ -407,12 +513,12 @@ export function AdminResumenPage() {
       })
       .catch(() => {
         if (!vivo) return;
-        setCarga('error');
+        setCarga((actual) => (actual === 'listo' ? 'listo' : 'error'));
       });
     return () => {
       vivo = false;
     };
-  }, [intento]);
+  }, [intento, anio]);
 
   return (
     <div
@@ -450,9 +556,17 @@ export function AdminResumenPage() {
 
       {carga === 'listo' && resumen ? (
         movil ? (
-          <PanelResumenMovil resumen={resumen} />
+          <PanelResumenMovil
+            resumen={resumen}
+            anio={anio ?? resumen.adopcionesDelAnio.anio}
+            onAnio={setAnio}
+          />
         ) : (
-          <PanelResumen resumen={resumen} />
+          <PanelResumen
+            resumen={resumen}
+            anio={anio ?? resumen.adopcionesDelAnio.anio}
+            onAnio={setAnio}
+          />
         )
       ) : null}
     </div>

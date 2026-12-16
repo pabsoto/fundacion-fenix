@@ -1,4 +1,4 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { ResumenAdminDto } from './dto/resumen-admin.dto.js';
@@ -6,8 +6,9 @@ import { ResumenAdminDto } from './dto/resumen-admin.dto.js';
 /** El panel se usa en Bolivia: «hoy» y «este mes» siguen esa zona horaria. */
 const HOY = `(now() at time zone 'America/La_Paz')::date`;
 
-const MESES_SERIE = 12;
 const MAXIMO_EN_ESPERA = 4;
+const ANIO_MINIMO = 1900;
+const ANIO_MAXIMO = 2100;
 
 interface FilaCampanas {
   total: number | string;
@@ -44,9 +45,16 @@ interface FilaEspera {
 export class ResumenAdminService {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
-  async obtener(): Promise<ResumenAdminDto> {
+  async obtener(anio?: number): Promise<ResumenAdminDto> {
+    if (
+      anio !== undefined &&
+      (!Number.isInteger(anio) || anio < ANIO_MINIMO || anio > ANIO_MAXIMO)
+    ) {
+      throw new BadRequestException('El año no es válido');
+    }
+
     try {
-      const [campanas, animales, serie, espera] = await Promise.all([
+      const [campanas, animales, anios, serie, espera] = await Promise.all([
         this.dataSource.query<FilaCampanas[]>(
           `select coalesce(sum(perros_machos + perros_hembras + gatos_machos + gatos_hembras), 0)::int as total,
                   count(*)::int as jornadas
@@ -67,11 +75,32 @@ export class ResumenAdminService {
              from public.animales
             where eliminado_en is null`,
         ),
+        this.dataSource.query<{ anio: number | string }[]>(
+          `select distinct anio
+             from (
+               select extract(year from fecha_ingreso)::int as anio
+                 from public.animales
+                where eliminado_en is null
+                  and fecha_ingreso is not null
+               union
+               select extract(year from fecha_adopcion)::int
+                 from public.animales
+                where eliminado_en is null
+                  and fecha_adopcion is not null
+               union
+               select extract(year from ${HOY})::int
+             ) anios
+            where anio is not null
+            order by anio desc`,
+        ),
         this.dataSource.query<FilaSerie[]>(
-          `with meses as (
+          `with elegido as (
+             select coalesce($1::int, extract(year from ${HOY})::int) as anio
+           ),
+           meses as (
              select generate_series(
-                      date_trunc('month', ${HOY}::timestamp) - interval '${MESES_SERIE - 1} months',
-                      date_trunc('month', ${HOY}::timestamp),
+                      make_date((select anio from elegido), 1, 1),
+                      make_date((select anio from elegido), 12, 1),
                       interval '1 month'
                     )::date as mes
            )
@@ -85,6 +114,7 @@ export class ResumenAdminService {
                       and date_trunc('month', a.fecha_adopcion::timestamp)::date = m.mes)::int as adopciones
              from meses m
             order by m.mes`,
+          [anio ?? null],
         ),
         this.dataSource.query<FilaEspera[]>(
           `select a.id, a.nombre, a.especie,
@@ -118,6 +148,7 @@ export class ResumenAdminService {
           resumenAnimales?.dias_hasta_adoptar == null
             ? null
             : Number(resumenAnimales.dias_hasta_adoptar),
+        anios: anios.map((fila) => Number(fila.anio)),
         serie: serie.map((fila) => ({
           anio: Number(fila.anio),
           mes: Number(fila.mes),

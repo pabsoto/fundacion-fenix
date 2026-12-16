@@ -25,6 +25,7 @@ describe('ResumenAdminService', () => {
           dias_hasta_adoptar: '196',
         },
       ],
+      [{ anio: '2026' }, { anio: '2025' }],
       [
         { anio: '2025', mes: '12', ingresos: '1', adopciones: '0' },
         { anio: '2026', mes: '1', ingresos: '2', adopciones: '1' },
@@ -37,6 +38,7 @@ describe('ResumenAdminService', () => {
       enLaFundacion: { cantidad: 4, registrados: 8 },
       adopcionesDelAnio: { cantidad: 4, anio: 2026 },
       diasHastaAdoptar: 196,
+      anios: [2026, 2025],
       serie: [
         { anio: 2025, mes: 12, ingresos: 1, adopciones: 0 },
         { anio: 2026, mes: 1, ingresos: 2, adopciones: 1 },
@@ -59,12 +61,14 @@ describe('ResumenAdminService', () => {
       ],
       [],
       [],
+      [],
     ]);
 
     const resumen = await servicio.obtener();
 
     expect(resumen.diasHastaAdoptar).toBeNull();
     expect(resumen.espera).toEqual([]);
+    expect(resumen.anios).toEqual([]);
     expect(resumen.serie).toEqual([]);
   });
 
@@ -72,6 +76,7 @@ describe('ResumenAdminService', () => {
     const { servicio, query } = servicioCon([
       [{ total: 0, jornadas: 0 }],
       [{ registrados: 0, en_fundacion: 0, adopciones_anio: 0, anio: 2026, dias_hasta_adoptar: null }],
+      [],
       [],
       [],
     ]);

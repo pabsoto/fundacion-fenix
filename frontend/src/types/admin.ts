@@ -143,6 +143,8 @@ export type Resumen = {
   adopcionesDelAnio: { cantidad: number; anio: number };
   /** Null cuando ningún animal tiene ingreso y adopción: la UI muestra "—". */
   diasHastaAdoptar: number | null;
+  /** Años con ingresos o adopciones, más el año en curso. El más reciente va primero. */
+  anios: number[];
   serie: PuntoMensual[];
   espera: AnimalEnEspera[];
 };

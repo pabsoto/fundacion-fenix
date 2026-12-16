@@ -30,7 +30,8 @@ lee.
 | `enLaFundacion.registrados` | Animales en la lista. |
 | `adopcionesDelAnio` | Animales cuya `fechaAdopcion` cae en el año en curso. |
 | `diasHastaAdoptar` | Promedio redondeado de `fechaAdopcion − fechaIngreso`. `null` si no hay pares: la UI muestra "—". |
-| `serie` | Doce meses, el último es el mes actual. Ingresos y adopciones de ese mes. Quien no tiene `fechaIngreso` no entra. |
+| `anios` | Años con algún ingreso o adopción, más el año en curso. El más reciente va primero. |
+| `serie` | Enero a diciembre del año de `?anio`. Sin ese parámetro, el año en curso. Quien no tiene `fechaIngreso` no entra. |
 | `espera` | Hasta 4 animales sin adoptar y con `fechaIngreso`, del ingreso más antiguo. `dias` es hoy menos esa fecha. |
 
 «Hoy» y «este mes» se miden en la zona horaria `America/La_Paz`. Los animales

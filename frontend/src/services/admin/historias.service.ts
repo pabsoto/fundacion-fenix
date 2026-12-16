@@ -83,6 +83,11 @@ export function reordenarHistorias(ids: string[]): Promise<HistoriaAdmin[]> {
  * La foto va después de crear o editar. El ancho y el alto no se envían:
  * el backend los lee del archivo.
  */
+/** Borra la foto de Storage y oculta la historia. */
+export function quitarFotoHistoria(id: string): Promise<void> {
+  return borrar(`/admin/historias/${encodeURIComponent(id)}/foto`)
+}
+
 export async function subirFotoHistoria(id: string, archivo: File): Promise<HistoriaAdmin> {
   const error = validarImagen(archivo)
   if (error) throw new Error(error)
@@ -121,8 +126,9 @@ export async function guardarHistoria(opciones: {
   visible: boolean
   foto: File | null
   tieneFoto: boolean
+  quitarFoto?: boolean
 }): Promise<ResultadoGuardadoHistoria> {
-  const { id, entrada, visible, foto, tieneFoto } = opciones
+  const { id, entrada, visible, foto, tieneFoto, quitarFoto = false } = opciones
   if (foto) {
     const error = validarImagen(foto)
     if (error) throw new Error(error)
@@ -142,6 +148,9 @@ export async function guardarHistoria(opciones: {
         publicarPendiente: visible && !historia.visible,
       }
     }
+  } else if (quitarFoto && id) {
+    await quitarFotoHistoria(id)
+    historia = { ...historia, foto: null, visible: false }
   }
 
   return publicarSiFalta(historia, entrada, visible)

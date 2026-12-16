@@ -190,6 +190,7 @@ export const RESUMEN_EJEMPLO: Resumen = {
   enLaFundacion: { cantidad: 4, registrados: 8 },
   adopcionesDelAnio: { cantidad: 4, anio: 2026 },
   diasHastaAdoptar: 46,
+  anios: [2026, 2025],
   serie: [
     { anio: 2025, mes: 12, ingresos: 1, adopciones: 0 },
     { anio: 2026, mes: 1, ingresos: 0, adopciones: 1 },

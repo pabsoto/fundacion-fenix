@@ -89,6 +89,49 @@ export class FotosHistoriaService {
     return resultado;
   }
 
+  /** Quita la foto y la oculta del sitio: una historia visible exige fotografía. */
+  async quitar(historiaId: string, administradorId: string): Promise<void> {
+    let ruta: string;
+    try {
+      ruta = await this.dataSource.transaction(
+        'READ COMMITTED',
+        async (manager) => {
+          const historias = manager.getRepository(Historia);
+          const historia = await historias.findOne({
+            where: { id: historiaId, eliminadoEn: IsNull() },
+            lock: { mode: 'pessimistic_write' },
+          });
+          if (!historia) throw new NotFoundException('La historia no existe');
+          if (!historia.fotoRuta) {
+            throw new NotFoundException('La historia no tiene fotografía');
+          }
+
+          const anterior = historia.fotoRuta;
+          Object.assign(historia, {
+            fotoRuta: null,
+            fotoContentType: null,
+            fotoTamano: null,
+            fotoAncho: null,
+            fotoAlto: null,
+            visible: false,
+            actualizadoPorId: administradorId,
+            actualizadoEn: new Date(),
+          });
+          await historias.save(historia);
+          return anterior;
+        },
+      );
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException(
+        'No fue posible quitar la fotografía',
+        { cause: error },
+      );
+    }
+
+    await this.limpiar(ruta);
+  }
+
   private async exigirHistoria(id: string): Promise<void> {
     let existe: boolean;
     try {

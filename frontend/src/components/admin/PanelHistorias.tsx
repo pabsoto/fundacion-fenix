@@ -171,7 +171,8 @@ export function PanelHistorias() {
         entrada: entradaDe(datos),
         visible: datos.visible,
         foto: datos.foto,
-        tieneFoto: Boolean(editando?.foto),
+        tieneFoto: Boolean(editando?.foto) && !datos.quitarFoto,
+        quitarFoto: datos.quitarFoto,
       })
       const id = resultado.historia?.id ?? editando?.id
       if (resultado.archivoPendiente || resultado.publicarPendiente) {
