@@ -124,7 +124,10 @@ describe('AdminAnimalesPage', () => {
 
       const apolo = screen.getByRole('button', { name: /Apolo/ });
       if (apolo.getAttribute('aria-expanded') !== 'true') fireEvent.click(apolo);
-      expect(screen.getByText('Al ingresar')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: /Mishi/ }));
+      expect(screen.getAllByRole('button', { name: 'Editar registro' })).toHaveLength(2);
+      expect(screen.queryByRole('button', { name: /Agregar foto del ingreso/ })).toBeNull();
+      expect(screen.getAllByText('Al ingresar')).toHaveLength(2);
       expect(screen.queryByText('En su adopción')).toBeNull();
       expect(screen.queryByText('Adoptado por')).toBeNull();
       expect(screen.queryByText('Dirección')).toBeNull();

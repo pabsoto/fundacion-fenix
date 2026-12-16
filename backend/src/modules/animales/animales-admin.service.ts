@@ -231,7 +231,7 @@ export class AnimalesAdminService {
             adoptado: entrada.adoptado,
             nombreAdoptante: entrada.adoptado ? entrada.nombreAdoptante : null,
             direccionAdoptante: entrada.adoptado
-              ? entrada.direccionAdoptante
+              ? (entrada.direccionAdoptante ?? null)
               : null,
             telefonoAdoptante: entrada.adoptado
               ? (entrada.telefonoAdoptante ?? null)

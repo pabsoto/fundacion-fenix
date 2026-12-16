@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { VisorFotos } from '@/components/ui/GaleriaFotos'
 import { etiquetaDeAmpliacion } from '@/components/admin/ui/etiquetaAmpliacion'
+import { textosAdmin } from '@/content/textos-admin'
 import { cn } from '@/lib/cn'
 
 export type FotoAmpliable = {
@@ -75,19 +76,32 @@ export function FotoMarco({
 
 export function FotosConVisor({
   fotos,
+  onQuitar,
   children,
 }: {
   fotos: FotoAmpliable[]
+  /** Quita la foto que se está viendo y deja el visor en la siguiente. */
+  onQuitar?: (indice: number) => void
   children: (abrir: (indice: number) => void) => React.ReactNode
 }) {
   const [indice, setIndice] = useState<number | null>(null)
+  const conservar = useRef(false)
   const clave = fotos.map((foto) => foto.src).join('|')
   const [claveAnterior, setClaveAnterior] = useState(clave)
 
-  // Si cambian las fotos, se cierra el visor (ajuste de estado durante el render).
+  // Si cambian las fotos desde fuera, se cierra el visor. Si se quitó una
+  // desde el visor, se queda en la que ocupó su lugar.
   if (clave !== claveAnterior) {
     setClaveAnterior(clave)
-    setIndice(null)
+    const vinoDelVisor = conservar.current
+    conservar.current = false
+    if (!vinoDelVisor || fotos.length === 0) setIndice(null)
+    else setIndice((actual) => (actual === null ? null : Math.min(actual, fotos.length - 1)))
+  }
+
+  function quitar(posicion: number) {
+    conservar.current = true
+    onQuitar?.(posicion)
   }
 
   return (
@@ -99,6 +113,8 @@ export function FotosConVisor({
           indiceInicial={Math.min(indice, fotos.length - 1)}
           textoAlt={(numero) => fotos[numero - 1]?.alt ?? ''}
           onClose={() => setIndice(null)}
+          onQuitar={onQuitar ? quitar : undefined}
+          etiquetaQuitar={onQuitar ? textosAdmin.nuevaCampana.quitarFoto : undefined}
         />
       ) : null}
     </>

@@ -199,6 +199,8 @@ export const textosAdmin = {
     publicadaNota: 'Si la apagas, queda como borrador y no se ve en el sitio público.',
     fotos: 'Fotos (opcional)',
     agregarFotos: '+  Agregar fotos',
+    fotosAnteriores: 'Ver fotos anteriores',
+    masFotos: 'Ver más fotos',
     notaFotos: 'Puedes subir varias · JPG, PNG o WebP · máx. 5 MB',
     quitarFoto: 'Quitar foto',
     cancelar: 'Cancelar',
@@ -355,7 +357,7 @@ export const textosAdmin = {
     /** Admin — Donaciones (móvil), nodos 566:430 y 566:431. */
     avisoSeccion: 'Aviso para quien dona',
     avisoSeccionNota: 'Aparece destacado en amarillo junto a los datos.',
-    english: 'English',
+    english: 'Texto en inglés',
     englishNota: 'El aviso se traduce automáticamente al guardar. Podrás editarlo después.',
     /** El Figma no nombra el campo de dentro del plegable. */
     avisoEn: 'Aviso en inglés (opcional)',
@@ -416,12 +418,12 @@ export const textosAdmin = {
     },
     mostrar: 'Mostrar en la landing',
     mostrarNota: 'Si lo ocultas, este bloque no se verá en el sitio.',
-    espanol: 'Español (ES)',
-    ingles: 'English (EN)',
+    espanol: 'Texto en español',
+    ingles: 'Texto en inglés',
     campoTitulo: 'Título *',
-    campoTituloEn: 'Title *',
+    campoTituloEn: 'Título en inglés *',
     campoTexto: 'Texto *',
-    campoTextoEn: 'Text *',
+    campoTextoEn: 'Texto en inglés *',
     imagen: 'Imagen del bloque',
     vista: 'Vista previa',
     idiomaEs: 'ES',
@@ -459,6 +461,7 @@ export const textosAdmin = {
     /** Historias destacadas, escritorio (nodo 604:436). */
     historiasForm: {
       nueva: 'Nueva historia',
+      cerrar: 'Cerrar',
       botonNueva: '+ Nueva historia',
       resumen: (total: number, visibles: number, ocultas: number) =>
         `${cifra(total)} ${total === 1 ? 'historia' : 'historias'} · ${cifra(visibles)} ${visibles === 1 ? 'visible' : 'visibles'} · ${cifra(ocultas)} ${ocultas === 1 ? 'oculta' : 'ocultas'}`,

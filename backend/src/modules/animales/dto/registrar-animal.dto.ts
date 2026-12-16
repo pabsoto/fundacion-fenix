@@ -22,6 +22,13 @@ export const EDAD_UNIDADES = ['anios', 'meses'] as const;
 const texto = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
 
+/** Un texto vacío queda en null. */
+const textoOpcional = ({ value }: { value: unknown }): unknown => {
+  if (typeof value !== 'string') return value;
+  const limpio = value.trim();
+  return limpio === '' ? null : limpio;
+};
+
 export const MENSAJE_TELEFONO_ADOPTANTE =
   'Escribe un teléfono válido, por ejemplo 71234567 o +59171234567';
 
@@ -89,15 +96,16 @@ export class RegistrarAnimalDto {
   nombreAdoptante?: string;
 
   @ApiPropertyOptional({
+    nullable: true,
     maxLength: 300,
-    description: 'Obligatorio si el animal está adoptado.',
+    description:
+      'Opcional, también si el animal está adoptado. Vacío se guarda como null.',
   })
-  @ValidateIf(estaAdoptado)
-  @Transform(texto)
+  @IsOptional()
+  @Transform(textoOpcional)
   @IsString()
-  @IsNotEmpty()
   @MaxLength(300)
-  direccionAdoptante?: string;
+  direccionAdoptante?: string | null;
 
   @ApiPropertyOptional({
     nullable: true,

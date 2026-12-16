@@ -583,6 +583,7 @@ export function PanelHistorias() {
         <HistoriaFormModal
           historia={modal === 'nueva' ? null : modal}
           guardando={guardando}
+          pantallaCompleta={movil}
           error={errorModal}
           onCerrar={() => {
             if (!guardando) {
@@ -723,10 +724,20 @@ function HistoriasMovil({
   const textos = textosAdmin.contenido.historiasForm
   const [resumenAbierto, setResumenAbierto] = useState(false)
   const [fabCompacto, setFabCompacto] = useState(false)
+  const [abiertas, setAbiertas] = useState<string[]>(() => (seleccionId ? [seleccionId] : []))
   const visibles = historias.filter((historia) => historia.visible).length
-  const seleccionVisible = coincidencias.some((historia) => historia.id === seleccionId)
-    ? seleccionId
-    : null
+
+  useEffect(() => {
+    if (!seleccionId) return
+    setAbiertas((actual) => (actual.includes(seleccionId) ? actual : [...actual, seleccionId]))
+  }, [seleccionId])
+
+  function alternar(id: string) {
+    const abierta = abiertas.includes(id)
+    const siguientes = abierta ? abiertas.filter((item) => item !== id) : [...abiertas, id]
+    setAbiertas(siguientes)
+    onSeleccionar(abierta ? (siguientes.at(-1) ?? null) : id)
+  }
 
   useEffect(() => {
     function alScroll() {
@@ -813,7 +824,7 @@ function HistoriasMovil({
 
       <ul className="flex flex-col gap-3">
         {paginaHistorias.map((historia) => {
-          const abierta = historia.id === seleccionVisible
+          const abierta = abiertas.includes(historia.id)
           const indice = historias.findIndex((item) => item.id === historia.id)
           return (
             <li
@@ -824,7 +835,7 @@ function HistoriasMovil({
                 type="button"
                 className="flex w-full items-center gap-3 text-left"
                 aria-expanded={abierta}
-                onClick={() => onSeleccionar(abierta ? null : historia.id)}
+                onClick={() => alternar(historia.id)}
               >
                 <span className="t-body-strong text-negro w-6 shrink-0 text-center">
                   {indice + 1}

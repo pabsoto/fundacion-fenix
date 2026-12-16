@@ -605,8 +605,7 @@ html {
   scroll-snap-align: start;
 }
 
-/* Con 3 fotos o menos (y el botón de agregar) la tira se encoge un poco
-   para verse completa, sin scroll. */
+/* Con 3 fotos o menos la tira se encoge un poco para verse completa, sin scroll. */
 .tira-fotos-campana[data-ajusta] {
   overflow-x: hidden;
 }

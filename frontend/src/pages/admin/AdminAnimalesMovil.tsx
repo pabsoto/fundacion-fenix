@@ -128,14 +128,12 @@ function FotosAnimal({
   mostrarAdopcion,
   alIngresar,
   enSuAdopcion,
-  onAgregar,
 }: {
   ingreso: string | null;
   adopcion: string | null;
   mostrarAdopcion: boolean;
   alIngresar: string;
   enSuAdopcion: string;
-  onAgregar: () => void;
 }) {
   const lista = [{ src: ingreso, etiqueta: alIngresar }];
   if (mostrarAdopcion) lista.push({ src: adopcion, etiqueta: enSuAdopcion });
@@ -161,14 +159,6 @@ function FotosAnimal({
               />
             );
           })}
-          <button
-            type="button"
-            className="border-linea bg-crema-tono t-detalle flex size-(--spacing-mini-movil) shrink-0 items-center justify-center self-center rounded-btn border border-dashed"
-            aria-label={textosAdmin.registrarAnimal.agregarFoto}
-            onClick={onAgregar}
-          >
-            +
-          </button>
         </div>
       )}
     </FotosConVisor>
@@ -214,7 +204,21 @@ export function AdminAnimalesMovil({
 }: AdminAnimalesMovilProps) {
   const textos = textosAdmin.animales;
   const [resumenAbierto, setResumenAbierto] = useState(false);
+  const [abiertas, setAbiertas] = useState<string[]>(() => (seleccionId ? [seleccionId] : []));
+
+  useEffect(() => {
+    if (!seleccionId) return;
+    setAbiertas((actual) => (actual.includes(seleccionId) ? actual : [...actual, seleccionId]));
+  }, [seleccionId]);
+
   const [fabCompacto, setFabCompacto] = useState(false);
+
+  function alternar(id: string) {
+    const abierta = abiertas.includes(id);
+    const siguientes = abierta ? abiertas.filter((item) => item !== id) : [...abiertas, id];
+    setAbiertas(siguientes);
+    onSeleccionar(abierta ? (siguientes.at(-1) ?? null) : id);
+  }
   const cifras = cifrasDe(datos.items);
   const adoptados =
     filtro === 'adoptados' ? datos.total : filtro === 'en-la-fundacion' ? 0 : cifras.adoptados;
@@ -331,7 +335,7 @@ export function AdminAnimalesMovil({
 
       <ul className="flex flex-col gap-3">
         {datos.items.map((animal) => {
-          const abierta = seleccionId === animal.id;
+          const abierta = abiertas.includes(animal.id);
           const adoptado = estaAdoptado(animal);
           return (
             <li
@@ -342,7 +346,7 @@ export function AdminAnimalesMovil({
                 type="button"
                 className="flex w-full items-center gap-3 text-left"
                 aria-expanded={abierta}
-                onClick={() => onSeleccionar(abierta ? null : animal.id)}
+                onClick={() => alternar(animal.id)}
               >
                 <AvatarAnimal nombre={animal.nombre} foto={animal.fotoIngreso} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -375,7 +379,6 @@ export function AdminAnimalesMovil({
                     mostrarAdopcion={adoptado}
                     alIngresar={textos.alIngresar}
                     enSuAdopcion={textos.enSuAdopcion}
-                    onAgregar={() => onEditar(animal)}
                   />
                   <dl>
                     <Fila

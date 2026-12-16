@@ -81,7 +81,7 @@ Cuerpo que debe enviar el servicio, no el componente:
 | `fechaIngreso` | Opcional. `AAAA-MM-DD`. |
 | `adoptado` | Booleano. En el front es `adoptadoPor` con texto. |
 | `nombreAdoptante` | Obligatorio si `adoptado` es true. Máximo 150. |
-| `direccionAdoptante` | El formulario la marca opcional. El API real la exige si está adoptado y rechaza el guardado si falta. No se inventa un valor. |
+| `direccionAdoptante` | Opcional, también si está adoptado. Vacío se guarda como `null`. Máximo 300. |
 | `fechaAdopcion` | Sin campo en la UI. Si se registra una adopción nueva, se envía la fecha de hoy. Si ya tenía una, el mock la conserva. No puede ser futura ni anterior a `fechaIngreso`. |
 | Fotos | No se envían en este JSON. |
 

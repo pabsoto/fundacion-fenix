@@ -49,6 +49,31 @@ describe('GaleriaFotos', () => {
     expect(screen.queryByRole('button', { name: 'Foto anterior' })).toBeNull()
   })
 
+  it('en el teléfono, dos fotos usan las flechas y no se salen de la fila', async () => {
+    const original = window.matchMedia
+    window.matchMedia = ((consulta: string) => ({
+      matches: consulta === '(max-width: 639px)',
+      media: consulta,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia
+
+    await i18n.changeLanguage('es')
+    try {
+      render(galeria(['/demo/foto-horizontal.png', '/demo/foto-vertical.png']))
+
+      expect(screen.getByRole('button', { name: 'Foto anterior' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Foto siguiente' })).toBeTruthy()
+      expect(screen.getAllByRole('button', { name: /Ampliar foto/ })).toHaveLength(2)
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
   it('con más de 3 fotos muestra las flechas del carrusel', async () => {
     await i18n.changeLanguage('es')
     render(

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, ArrowRight, X, ZoomIn } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Trash2, X, ZoomIn } from 'lucide-react'
 import { useCarousel } from '@/hooks/useCarousel'
 import { cn } from '@/lib/cn'
 import { Carousel } from './Carousel'
@@ -10,6 +10,14 @@ import { Photo } from './Photo'
 import './GaleriaFotos.css'
 
 const HUECOS = 3
+
+/** Cuántas fotos caben a la vez: 1 en el teléfono, 2 desde sm y 3 desde lg. */
+function fotosQueCaben(): number {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return HUECOS
+  if (window.matchMedia('(max-width: 639px)').matches) return 1
+  if (window.matchMedia('(max-width: 1023px)').matches) return 2
+  return HUECOS
+}
 const TAMANO_FOTO = 'h-64 w-full object-cover sm:h-72 lg:aspect-3/4 lg:h-auto'
 const PISTA_CLAVE = 'fenix-galeria-pista-vista'
 const PISTA_RETRASO_MS = 1000
@@ -29,8 +37,22 @@ export function GaleriaFotos({ fotos, textoAlt, titulo }: GaleriaFotosProps) {
   const pistaDescartadaRef = useRef(false)
   const [abierta, setAbierta] = useState<number | null>(null)
   const [pista, setPista] = useState(false)
+  const [caben, setCaben] = useState(fotosQueCaben)
   const { emblaRef, scrollPrev, scrollNext, canPrev, canNext } = useCarousel()
-  const conCarrusel = fotos.length > HUECOS
+  const conCarrusel = fotos.length > caben
+
+  useEffect(() => {
+    const telefono = window.matchMedia('(max-width: 639px)')
+    const tablet = window.matchMedia('(max-width: 1023px)')
+    const aplicar = () => setCaben(fotosQueCaben())
+    aplicar()
+    telefono.addEventListener('change', aplicar)
+    tablet.addEventListener('change', aplicar)
+    return () => {
+      telefono.removeEventListener('change', aplicar)
+      tablet.removeEventListener('change', aplicar)
+    }
+  }, [])
 
   const descartarPista = () => {
     if (pistaDescartadaRef.current) return
@@ -100,12 +122,14 @@ export function GaleriaFotos({ fotos, textoAlt, titulo }: GaleriaFotosProps) {
   }
 
   return (
-    <div ref={raizRef} className="min-w-0 flex-1" onKeyDown={alTeclado}>
+    <div ref={raizRef} className="min-w-0 flex-1 overflow-hidden" onKeyDown={alTeclado}>
       {(titulo || conCarrusel) && (
-        <div className="relative mb-3 flex min-h-10 items-center justify-center">
-          {titulo && <div className="max-w-full px-24 text-center">{titulo}</div>}
+        <div className="relative mb-3 flex min-h-10 items-center justify-between gap-3 border-t border-linea pt-4 lg:justify-center lg:border-0 lg:pt-0">
+          {titulo && (
+            <div className="min-w-0 whitespace-nowrap text-left lg:px-24 lg:text-center">{titulo}</div>
+          )}
           {conCarrusel && (
-            <div className="absolute inset-y-0 right-0 flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2 lg:absolute lg:inset-y-0 lg:right-0">
               <IconButton
                 type="button"
                 aria-label={t('gallery.prev')}
@@ -148,7 +172,7 @@ export function GaleriaFotos({ fotos, textoAlt, titulo }: GaleriaFotosProps) {
           ))}
         </Carousel>
       ) : (
-        <div className="flex min-w-0 gap-4">
+        <div className="flex min-w-0 gap-4 overflow-hidden">
           {fotos.map((src, indice) => (
             <div
               key={`${src}-${indice}`}
@@ -244,11 +268,16 @@ export function VisorFotos({
   indiceInicial,
   textoAlt,
   onClose,
+  onQuitar,
+  etiquetaQuitar,
 }: {
   fotos: readonly string[]
   indiceInicial: number
   textoAlt: (numero: number) => string
   onClose: () => void
+  /** Si viene, el visor puede quitar la foto que se está viendo. */
+  onQuitar?: (indice: number) => void
+  etiquetaQuitar?: string
 }) {
   const { t } = useTranslation()
   const tituloId = useId()
@@ -275,12 +304,16 @@ export function VisorFotos({
       if (selectedIndex === indiceInicial) sincronizado.current = true
       return
     }
-    setIndice(selectedIndex)
-  }, [selectedIndex, indiceInicial])
+    setIndice(Math.min(selectedIndex, Math.max(0, fotos.length - 1)))
+  }, [selectedIndex, indiceInicial, fotos.length])
+
+  useEffect(() => {
+    setIndice((actual) => Math.min(actual, Math.max(0, fotos.length - 1)))
+  }, [fotos.length])
 
   useEffect(() => {
     scrollTo(indice)
-  }, [indice, scrollTo])
+  }, [indice, fotos.length, scrollTo])
 
   useEffect(() => {
     const cuerpo = document.body
@@ -371,6 +404,19 @@ export function VisorFotos({
       <p id={tituloId} className="galeria-visor__contador t-body" aria-live="polite">
         {t('gallery.counter', { n: indice + 1, total: fotos.length })}
       </p>
+      {onQuitar && etiquetaQuitar ? (
+        <button
+          type="button"
+          className="galeria-visor__control absolute bottom-6 left-1/2 inline-flex -translate-x-1/2 cursor-pointer items-center gap-2 rounded-full border border-linea bg-blanco px-5 py-2.5 t-body-strong text-negro"
+          onClick={(evento) => {
+            evento.stopPropagation()
+            onQuitar(indice)
+          }}
+        >
+          <Trash2 className="size-4" aria-hidden />
+          {etiquetaQuitar}
+        </button>
+      ) : null}
       <IconButton
         type="button"
         ref={closeRef}

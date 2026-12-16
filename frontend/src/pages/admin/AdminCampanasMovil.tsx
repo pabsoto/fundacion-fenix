@@ -1,5 +1,16 @@
-import { useEffect, useState } from 'react';
-import { Calendar, Cat, ChevronDown, ChevronUp, Download, PawPrint, Plus, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Calendar,
+  Cat,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Download,
+  PawPrint,
+  Plus,
+  X,
+} from 'lucide-react';
 import { textosAdmin } from '@/content/textos-admin';
 import { formatNumber } from '@/lib/format';
 import type { PeriodoCampanas } from '@/services/admin/cifras-campanas';
@@ -36,24 +47,53 @@ function fuenteVisible(valor: string): string | null {
   return null;
 }
 
-function TiraFotosCampana({
-  fotos,
-  deshabilitado,
-  onAgregar,
-}: {
-  fotos: string[];
-  deshabilitado: boolean;
-  onAgregar: () => void;
-}) {
+function TiraFotosCampana({ fotos }: { fotos: string[] }) {
+  const pista = useRef<HTMLDivElement>(null);
+  const [puedeIzquierda, setPuedeIzquierda] = useState(false);
+  const [puedeDerecha, setPuedeDerecha] = useState(false);
   const ampliables = fotos.flatMap((foto, indice) => {
     const src = fuenteVisible(foto);
     return src ? [{ src, alt: textosAdmin.campanas.fotoNumero(indice + 1), indice }] : [];
   });
 
+  function medir() {
+    const nodo = pista.current;
+    if (!nodo) return;
+    setPuedeIzquierda(nodo.scrollLeft > 1);
+    setPuedeDerecha(nodo.scrollLeft + nodo.clientWidth < nodo.scrollWidth - 1);
+  }
+
+  useEffect(() => {
+    medir();
+    const nodo = pista.current;
+    if (!nodo || typeof ResizeObserver === 'undefined') return;
+    const observador = new ResizeObserver(medir);
+    observador.observe(nodo);
+    return () => observador.disconnect();
+  }, [fotos.length]);
+
+  function desplazar(direccion: -1 | 1) {
+    const nodo = pista.current;
+    if (!nodo) return;
+    const foto = nodo.querySelector(':scope > *');
+    const separacion = Number.parseFloat(getComputedStyle(nodo).columnGap) || 0;
+    const paso = (foto?.getBoundingClientRect().width ?? 0) + separacion;
+    const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    nodo.scrollBy({ left: direccion * (paso || nodo.clientWidth), behavior: reducido ? 'auto' : 'smooth' });
+  }
+
+  const textosFotos = textosAdmin.nuevaCampana;
+
   return (
     <FotosConVisor fotos={ampliables}>
       {(abrir) => (
-        <div className="tira-fotos-campana" data-ajusta={fotos.length <= 3 ? '' : undefined}>
+        <div className="relative min-w-0">
+        <div
+          ref={pista}
+          onScroll={medir}
+          className="tira-fotos-campana"
+          data-ajusta={fotos.length <= 3 ? '' : undefined}
+        >
           {fotos.length === 0
             ? [0, 1, 2].map((indice) => <span key={indice} className="bg-crema-tono rounded-btn" />)
             : fotos.map((foto, indice) => {
@@ -74,15 +114,27 @@ function TiraFotosCampana({
                   </button>
                 );
               })}
+        </div>
+        {puedeIzquierda ? (
           <button
             type="button"
-            className="border-linea bg-crema-tono t-detalle flex items-center justify-center rounded-btn border border-dashed"
-            disabled={deshabilitado}
-            aria-label={textosAdmin.nuevaCampana.agregarFotos}
-            onClick={onAgregar}
+            aria-label={textosFotos.fotosAnteriores}
+            onClick={() => desplazar(-1)}
+            className="absolute top-1/2 left-1 z-10 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-naranja text-blanco shadow-soft"
           >
-            +
+            <ChevronLeft className="size-4" aria-hidden="true" />
           </button>
+        ) : null}
+        {puedeDerecha ? (
+          <button
+            type="button"
+            aria-label={textosFotos.masFotos}
+            onClick={() => desplazar(1)}
+            className="absolute top-1/2 right-1 z-10 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-naranja text-blanco shadow-soft"
+          >
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </button>
+        ) : null}
         </div>
       )}
     </FotosConVisor>
@@ -95,6 +147,7 @@ type AdminCampanasMovilProps = {
   onPeriodo: (periodo: PeriodoCampanas) => void;
   onCrear: () => void;
   onEditar: (campana: CampanaConTotales) => void;
+  onReabrir: (campana: CampanaConTotales) => void;
   onCargarMas: () => void;
   cargandoMas: boolean;
   onExport: () => void;
@@ -115,6 +168,7 @@ export function AdminCampanasMovil({
   onPeriodo,
   onCrear,
   onEditar,
+  onReabrir,
   onCargarMas,
   cargandoMas,
   onExport,
@@ -130,6 +184,19 @@ export function AdminCampanasMovil({
 }: AdminCampanasMovilProps) {
   const textos = textosAdmin.campanas;
   const [resumenAbierto, setResumenAbierto] = useState(false);
+  const [abiertas, setAbiertas] = useState<string[]>(() => (seleccionId ? [seleccionId] : []));
+
+  useEffect(() => {
+    if (!seleccionId) return;
+    setAbiertas((actual) => (actual.includes(seleccionId) ? actual : [...actual, seleccionId]));
+  }, [seleccionId]);
+
+  function alternar(id: string) {
+    const abierta = abiertas.includes(id);
+    const siguientes = abierta ? abiertas.filter((item) => item !== id) : [...abiertas, id];
+    setAbiertas(siguientes);
+    onSeleccionar(abierta ? (siguientes.at(-1) ?? null) : id);
+  }
   const [fabCompacto, setFabCompacto] = useState(false);
   const hayFiltro = periodo.anio !== null || periodo.mes !== null;
   const totales = totalesDe(datos.contadores);
@@ -266,7 +333,7 @@ export function AdminCampanasMovil({
 
       <ul className="flex min-w-0 flex-col gap-3">
         {datos.items.map((campana) => {
-          const abierta = seleccionId === campana.id;
+          const abierta = abiertas.includes(campana.id);
           const lugarFecha = [campana.lugar, fechaCorta(campana.fecha)].filter(Boolean).join(' · ');
           return (
             <li
@@ -277,7 +344,7 @@ export function AdminCampanasMovil({
                 type="button"
                 className="flex w-full items-center gap-3 text-left"
                 aria-expanded={abierta}
-                onClick={() => onSeleccionar(abierta ? null : campana.id)}
+                onClick={() => alternar(campana.id)}
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="t-barra text-negro truncate">{campana.titulo}</span>
@@ -297,11 +364,7 @@ export function AdminCampanasMovil({
               </button>
               {abierta ? (
                 <div className="border-linea mt-4 flex min-w-0 flex-col gap-4 border-t pt-4">
-                  <TiraFotosCampana
-                    fotos={campana.fotos}
-                    deshabilitado={!campana.editable}
-                    onAgregar={() => onEditar(campana)}
-                  />
+                  <TiraFotosCampana fotos={campana.fotos} />
                   <dl>
                     {(
                       [
@@ -335,8 +398,17 @@ export function AdminCampanasMovil({
                   >
                     {textos.editarJornada}
                   </BotonPildora>
-                  {!campana.editable ? (
-                    <p className="t-small text-negro text-center">{textosAdmin.supuestos.campanaCerrada}</p>
+                  {campana.estado === 'cerrada' ? (
+                    <>
+                      <p className="t-small text-negro text-center">{textosAdmin.supuestos.campanaCerrada}</p>
+                      <BotonPildora
+                        variante="ghost"
+                        className="w-full"
+                        onClick={() => onReabrir(campana)}
+                      >
+                        {textos.reabrirCampana}
+                      </BotonPildora>
+                    </>
                   ) : null}
                 </div>
               ) : null}
