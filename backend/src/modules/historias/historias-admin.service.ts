@@ -10,6 +10,7 @@ import {
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, IsNull, Repository } from 'typeorm';
 import { StorageService } from '../storage/storage.service.js';
+import { TraduccionMyMemoryService } from '../traduccion/mymemory.service.js';
 import { HistoriaAdminDto } from './dto/historia-admin.dto.js';
 import {
   ActualizarHistoriaDto,
@@ -34,6 +35,7 @@ export class HistoriasAdminService {
     private readonly historias: Repository<Historia>,
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly storage: StorageService,
+    private readonly traduccion: TraduccionMyMemoryService,
   ) {}
 
   /** Historias no eliminadas, incluidas las ocultas. */
@@ -65,9 +67,10 @@ export class HistoriasAdminService {
           eliminadoEn: IsNull(),
         });
         const ahora = new Date();
+        const completa = await this.completarIngles(entrada);
         const guardada = await historias.save(
           historias.create({
-            ...this.camposEditables(entrada),
+            ...this.camposEditables(completa),
             orden: Number(maximo ?? 0) + 1,
             visible: false,
             fotoRuta: null,
@@ -102,7 +105,8 @@ export class HistoriasAdminService {
           );
         }
 
-        Object.assign(existente, this.camposEditables(entrada), {
+        const completa = await this.completarIngles(entrada, existente);
+        Object.assign(existente, this.camposEditables(completa), {
           visible: entrada.visible,
           actualizadoPorId: administradorId,
           actualizadoEn: new Date(),
@@ -224,7 +228,53 @@ export class HistoriasAdminService {
     }
   }
 
-  private camposEditables(entrada: GuardarHistoriaDto) {
+  /**
+   * Rellena el inglés al guardar. Si el español no cambió, conserva la
+   * traducción que ya estaba. Si la escribieron a mano, se respeta.
+   */
+  private async completarIngles(
+    entrada: GuardarHistoriaDto,
+    previo?: Pick<Historia, 'tituloEs' | 'tituloEn' | 'textoEs' | 'textoEn'>,
+  ): Promise<GuardarHistoriaDto & { tituloEn: string; textoEn: string }> {
+    const tituloEn = await this.ingles(
+      entrada.tituloEs,
+      entrada.tituloEn,
+      previo?.tituloEs,
+      previo?.tituloEn,
+    );
+    const textoEn = await this.ingles(
+      entrada.textoEs,
+      entrada.textoEn,
+      previo?.textoEs,
+      previo?.textoEn,
+    );
+    if (!tituloEn || !textoEn) {
+      throw new BadRequestException(
+        'No se pudo traducir al inglés. Ábrelo y escríbelo tú.',
+      );
+    }
+    return { ...entrada, tituloEn, textoEn };
+  }
+
+  private async ingles(
+    espanol: string,
+    pedido: string | null | undefined,
+    espanolPrevio: string | undefined,
+    inglesPrevio: string | undefined,
+  ): Promise<string | null> {
+    const texto = espanol.trim();
+    const pedidoLimpio = typeof pedido === 'string' ? pedido.trim() : '';
+    if (!texto) return null;
+    const previoLimpio = inglesPrevio?.trim() ?? '';
+    const loEditaron = pedidoLimpio !== '' && pedidoLimpio !== previoLimpio;
+    if (loEditaron) return pedidoLimpio;
+    if ((espanolPrevio?.trim() ?? '') === texto && previoLimpio) return previoLimpio;
+    return (await this.traduccion.alIngles(texto)) ?? (previoLimpio || null);
+  }
+
+  private camposEditables(
+    entrada: GuardarHistoriaDto & { tituloEn: string; textoEn: string },
+  ) {
     return {
       animalNombre: entrada.animalNombre,
       tituloEs: entrada.tituloEs,

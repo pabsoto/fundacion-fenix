@@ -12,6 +12,7 @@ import { DATABASE_ENTITIES } from '../src/database/database-options.js';
 import { Campana } from '../src/modules/campanas/entities/campana.entity.js';
 import { FotoCampana } from '../src/modules/campanas/entities/foto-campana.entity.js';
 import { CampanasAdminService } from '../src/modules/campanas/campanas-admin.service.js';
+import { TraduccionMyMemoryService } from '../src/modules/traduccion/mymemory.service.js';
 import { CanalContacto } from '../src/modules/canales-contacto/entities/canal-contacto.entity.js';
 import { CanalesContactoAdminService } from '../src/modules/canales-contacto/canales-contacto-admin.service.js';
 import { DatoDonacion } from '../src/modules/donaciones/entities/dato-donacion.entity.js';
@@ -89,6 +90,7 @@ describe.skipIf(!URL_PRUEBAS)('auditoría sin duplicados (integración)', () => 
       base,
       base.getRepository(FotoCampana),
       {} as StorageService,
+      new TraduccionMyMemoryService(),
     );
 
     await campanas.crear({ tituloEs: 'Campaña', estado: 'borrador' }, adminId);

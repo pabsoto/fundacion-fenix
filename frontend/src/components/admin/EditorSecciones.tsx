@@ -25,6 +25,7 @@ import {
   actualizarContenido,
   listarContenido,
   reemplazarImagenContenido,
+  traducirTexto,
   type ActualizarContenido,
   type ContenidoInstitucionalAdmin,
 } from '@/services/admin/contenido.service'
@@ -252,6 +253,40 @@ export function EditorSecciones({
     elegir(destino.clave)
   }
 
+  function cambiarEspanol(campo: 'tituloEs' | 'textoEs', valor: string) {
+    setDraft((actual) => (actual ? { ...actual, [campo]: valor } : actual))
+    setErrores((actual) => ({ ...actual, [campo]: undefined }))
+    setErrorGuardado(null)
+  }
+
+  function cambiarIngles(campo: 'tituloEn' | 'textoEn', valor: string) {
+    setDraft((actual) => (actual ? { ...actual, [campo]: valor } : actual))
+    setErrores((actual) => ({ ...actual, [campo]: undefined }))
+  }
+
+  async function traducirAlGuardar(
+    borrador: BorradorBloque,
+    origen: ContenidoInstitucionalAdmin,
+  ): Promise<BorradorBloque> {
+    let siguiente = borrador
+    const pares = [
+      ['tituloEs', 'tituloEn'],
+      ['textoEs', 'textoEn'],
+    ] as const
+    for (const [campo, destino] of pares) {
+      if (campo === 'tituloEs' && !bloqueUsaTitulo(origen.clave)) continue
+      const espanol = borrador[campo].trim()
+      const ingles = borrador[destino].trim()
+      const originalEs = (origen[campo] ?? '').trim()
+      const originalEn = (origen[destino] ?? '').trim()
+      if (!espanol || espanol === originalEs || ingles !== originalEn) continue
+      const traducido = await traducirTexto(espanol)
+      if (traducido === null) continue
+      siguiente = { ...siguiente, [destino]: traducido }
+    }
+    return siguiente
+  }
+
   function descartar() {
     if (!bloque) return
     setDraft(desde(bloque))
@@ -279,9 +314,17 @@ export function EditorSecciones({
     setErrorGuardado(null)
     setAvisoImagen(false)
     try {
+      const listo = await traducirAlGuardar(draft, bloque)
+      const despues = validarBloque(listo, bloque.clave)
+      if (despues) {
+        setDraft(listo)
+        setErrores(despues)
+        return
+      }
+      setDraft(listo)
       let actual = bloque
-      if (textoDistinto(draft, bloque)) {
-        actual = await actualizarContenido(bloque.clave, aPayload(draft, bloque.clave))
+      if (textoDistinto(listo, bloque)) {
+        actual = await actualizarContenido(bloque.clave, aPayload(listo, bloque.clave))
         integrar(actual)
       }
       if (archivo) {
@@ -462,10 +505,7 @@ export function EditorSecciones({
                   error={errores.tituloEs}
                   idioma="es"
                   toque
-                  onChange={(tituloEs) => {
-                    setDraft({ ...draft, tituloEs })
-                    setErrores((actual) => ({ ...actual, tituloEs: undefined }))
-                  }}
+                  onChange={(tituloEs) => cambiarEspanol('tituloEs', tituloEs)}
                 />
                 ) : null}
                 <CampoTexto
@@ -476,10 +516,7 @@ export function EditorSecciones({
                   idioma="es"
                   multilinea
                   toque
-                  onChange={(textoEs) => {
-                    setDraft({ ...draft, textoEs })
-                    setErrores((actual) => ({ ...actual, textoEs: undefined }))
-                  }}
+                  onChange={(textoEs) => cambiarEspanol('textoEs', textoEs)}
                 />
               </>
             ) : (
@@ -492,10 +529,7 @@ export function EditorSecciones({
                   error={errores.tituloEn}
                   idioma="en"
                   toque
-                  onChange={(tituloEn) => {
-                    setDraft({ ...draft, tituloEn })
-                    setErrores((actual) => ({ ...actual, tituloEn: undefined }))
-                  }}
+                  onChange={(tituloEn) => cambiarIngles('tituloEn', tituloEn)}
                 />
                 ) : null}
                 <CampoTexto
@@ -506,10 +540,7 @@ export function EditorSecciones({
                   idioma="en"
                   multilinea
                   toque
-                  onChange={(textoEn) => {
-                    setDraft({ ...draft, textoEn })
-                    setErrores((actual) => ({ ...actual, textoEn: undefined }))
-                  }}
+                  onChange={(textoEn) => cambiarIngles('textoEn', textoEn)}
                 />
               </>
             )}
@@ -727,10 +758,7 @@ export function EditorSecciones({
                   valor={draft.tituloEs}
                   error={errores.tituloEs}
                   idioma="es"
-                  onChange={(tituloEs) => {
-                    setDraft({ ...draft, tituloEs })
-                    setErrores((actual) => ({ ...actual, tituloEs: undefined }))
-                  }}
+                  onChange={(tituloEs) => cambiarEspanol('tituloEs', tituloEs)}
                 />
                 ) : null}
                 <CampoTexto
@@ -740,10 +768,7 @@ export function EditorSecciones({
                   error={errores.textoEs}
                   idioma="es"
                   multilinea
-                  onChange={(textoEs) => {
-                    setDraft({ ...draft, textoEs })
-                    setErrores((actual) => ({ ...actual, textoEs: undefined }))
-                  }}
+                  onChange={(textoEs) => cambiarEspanol('textoEs', textoEs)}
                 />
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-4">
@@ -755,10 +780,7 @@ export function EditorSecciones({
                   valor={draft.tituloEn}
                   error={errores.tituloEn}
                   idioma="en"
-                  onChange={(tituloEn) => {
-                    setDraft({ ...draft, tituloEn })
-                    setErrores((actual) => ({ ...actual, tituloEn: undefined }))
-                  }}
+                  onChange={(tituloEn) => cambiarIngles('tituloEn', tituloEn)}
                 />
                 ) : null}
                 <CampoTexto
@@ -768,10 +790,7 @@ export function EditorSecciones({
                   error={errores.textoEn}
                   idioma="en"
                   multilinea
-                  onChange={(textoEn) => {
-                    setDraft({ ...draft, textoEn })
-                    setErrores((actual) => ({ ...actual, textoEn: undefined }))
-                  }}
+                  onChange={(textoEn) => cambiarIngles('textoEn', textoEn)}
                 />
               </div>
             </div>

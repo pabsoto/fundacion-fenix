@@ -33,6 +33,12 @@ describe('validarHistoria', () => {
     if (!ok.ok) return
     expect(ok.datos.autorNombre).toBeNull()
     expect(ok.datos.animalNombre).toBe('Luna')
+
+    const sinIngles = validarHistoria(base({ tituloEn: '  ', textoEn: '' }), false)
+    expect(sinIngles.ok).toBe(true)
+    if (!sinIngles.ok) return
+    expect(sinIngles.datos.tituloEn).toBeNull()
+    expect(sinIngles.datos.textoEn).toBeNull()
   })
 
   it('rechaza una fecha imposible y un título demasiado largo', () => {

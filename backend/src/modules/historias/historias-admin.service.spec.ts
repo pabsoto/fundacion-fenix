@@ -1,7 +1,8 @@
-import { ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
 import { DataSource, Repository } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { StorageService } from '../storage/storage.service.js';
+import { TraduccionMyMemoryService } from '../traduccion/mymemory.service.js';
 import { Historia } from './entities/historia.entity.js';
 import { HistoriasAdminService } from './historias-admin.service.js';
 
@@ -46,6 +47,7 @@ describe('HistoriasAdminService', () => {
     obtenerUrlPublica: ReturnType<typeof vi.fn>;
   };
   let getRepository: ReturnType<typeof vi.fn>;
+  let alIngles: ReturnType<typeof vi.fn>;
   let servicio: HistoriasAdminService;
 
   beforeEach(() => {
@@ -69,10 +71,12 @@ describe('HistoriasAdminService', () => {
         ) => operacion({ getRepository }),
       ),
     };
+    alIngles = vi.fn(async (texto: string) => `EN ${texto}`);
     servicio = new HistoriasAdminService(
       repositorio as unknown as Repository<Historia>,
       dataSource as unknown as DataSource,
       storage as unknown as StorageService,
+      { alIngles } as unknown as TraduccionMyMemoryService,
     );
   });
 
@@ -95,6 +99,60 @@ describe('HistoriasAdminService', () => {
       foto: null,
       autorNombre: null,
     });
+  });
+
+  it('traduce el título y el texto cuando el inglés viene vacío', async () => {
+    await servicio.crear(
+      {
+        animalNombre: 'Luna',
+        tituloEs: 'Título',
+        tituloEn: null,
+        textoEs: 'Texto',
+        textoEn: null,
+        fechaHistoria: '2026-10-01',
+      },
+      ADMIN_ID,
+    );
+
+    expect(alIngles).toHaveBeenCalledWith('Título');
+    expect(alIngles).toHaveBeenCalledWith('Texto');
+    expect(repositorio.create).toHaveBeenCalledWith(
+      expect.objectContaining({ tituloEn: 'EN Título', textoEn: 'EN Texto' }),
+    );
+  });
+
+  it('conserva el inglés si el español no cambió', async () => {
+    await servicio.actualizar(
+      crearHistoria().id,
+      {
+        animalNombre: 'Luna',
+        tituloEs: 'Título',
+        tituloEn: 'Title',
+        textoEs: 'Texto',
+        textoEn: 'Text',
+        fechaHistoria: '2026-10-01',
+        visible: true,
+      },
+      ADMIN_ID,
+    );
+
+    expect(alIngles).not.toHaveBeenCalled();
+  });
+
+  it('avisa si no hay inglés y la traducción falla', async () => {
+    alIngles.mockResolvedValue(null);
+
+    await expect(
+      servicio.crear(
+        {
+          animalNombre: 'Luna',
+          tituloEs: 'Título',
+          textoEs: 'Texto',
+          fechaHistoria: '2026-10-01',
+        },
+        ADMIN_ID,
+      ),
+    ).rejects.toThrow(BadRequestException);
   });
 
   it('solo escribe las historias que cambian de lugar al reordenar', async () => {

@@ -67,6 +67,10 @@ export type Campana = {
   /** Null cuando la jornada aún no tiene fecha. El filtro solo la muestra en «Todos». */
   fecha: string | null;
   descripcion: string | null;
+  /** Inglés del título. Lo rellena MyMemory al guardar si queda vacío. */
+  tituloEn?: string | null;
+  /** Inglés de la descripción. Lo rellena MyMemory al guardar si queda vacío. */
+  descripcionEn?: string | null;
   fotos: string[];
   estado: EstadoCampana;
 } & ContadoresCampana;

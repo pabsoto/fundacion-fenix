@@ -9,6 +9,8 @@ import { CanalesContactoModule } from '../canales-contacto/canales-contacto.modu
 import { ContenidoInstitucionalModule } from '../contenido-institucional/contenido-institucional.module.js';
 import { DonacionesModule } from '../donaciones/donaciones.module.js';
 import { HistoriasModule } from '../historias/historias.module.js';
+import { TraduccionModule } from '../traduccion/traduccion.module.js';
+import { AdminTraduccionController } from './admin-traduccion.controller.js';
 import { AdminAnimalesController } from './admin-animales.controller.js';
 import { AdminCanalesController } from './admin-canales.controller.js';
 import { AdminContenidoController } from './admin-contenido.controller.js';
@@ -35,6 +37,7 @@ import { ResumenAdminService } from './resumen-admin.service.js';
     ContenidoInstitucionalModule,
     CanalesContactoModule,
     HistoriasModule,
+    TraduccionModule,
   ],
   controllers: [
     AdminController,
@@ -44,6 +47,7 @@ import { ResumenAdminService } from './resumen-admin.service.js';
     AdminContenidoController,
     AdminCanalesController,
     AdminHistoriasController,
+    AdminTraduccionController,
   ],
   providers: [SesionAdminGuard, CsrfGuard, ResumenAdminService],
 })

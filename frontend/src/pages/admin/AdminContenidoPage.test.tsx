@@ -16,6 +16,7 @@ import {
   actualizarContenido,
   listarContenido,
   reemplazarImagenContenido,
+  traducirTexto,
 } from '@/services/admin/contenido.service'
 import { consultarEstadoAdministrativo, consultarSesion } from '@/services/auth.service'
 import type { CanalAdmin } from '@/services/admin/canales.service'
@@ -86,6 +87,7 @@ vi.mock('@/services/admin/contenido.service', () => ({
   listarContenido: vi.fn(),
   actualizarContenido: vi.fn(),
   reemplazarImagenContenido: vi.fn(),
+  traducirTexto: vi.fn(async () => null),
 }))
 
 vi.mock('@/services/admin/historias.service', () => ({
@@ -146,6 +148,7 @@ function botonGuardar() {
 }
 
 beforeEach(() => {
+  vi.mocked(traducirTexto).mockResolvedValue(null)
   vi.mocked(listarContenido).mockResolvedValue([hero, intro])
   vi.mocked(listarCanales).mockResolvedValue(canales)
   vi.mocked(actualizarContenido).mockImplementation(async (clave, cuerpo) => ({
@@ -235,6 +238,30 @@ describe('AdminContenidoPage', () => {
     expect(reemplazarImagenContenido).not.toHaveBeenCalled()
     await waitFor(() => expect(botonGuardar().disabled).toBe(true))
     expect(screen.getByText('Última actualización: 4 nov 2026')).toBeTruthy()
+  })
+
+  it('traduce el español al guardar y muestra el inglés nuevo', async () => {
+    vi.mocked(traducirTexto).mockResolvedValue('We believe every life')
+    renderContenido('/admin/contenido?pestana=secciones')
+    const titulo = await screen.findByLabelText('Título *')
+    fireEvent.change(titulo, { target: { value: 'Creemos que cada vida' } })
+    expect((screen.getByLabelText('Title *') as HTMLInputElement).value).toBe('We believe')
+
+    fireEvent.click(botonGuardar())
+
+    await waitFor(() => expect(actualizarContenido).toHaveBeenCalledTimes(1))
+    expect(traducirTexto).toHaveBeenCalledTimes(1)
+    expect(traducirTexto).toHaveBeenCalledWith('Creemos que cada vida')
+    expect(actualizarContenido).toHaveBeenCalledWith('hero_principal', {
+      tituloEs: 'Creemos que cada vida',
+      tituloEn: 'We believe every life',
+      textoEs: 'y nuestra labor',
+      textoEn: 'and our work',
+      visible: true,
+    })
+    expect((screen.getByLabelText('Title *') as HTMLInputElement).value).toBe(
+      'We believe every life',
+    )
   })
 
   it('muestra el error junto al campo vacío y no llama al API', async () => {

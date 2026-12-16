@@ -41,3 +41,8 @@ services:
         sync: false
       - key: GOOGLE_OAUTH_STATE_SECRET
         sync: false
+      # Traducción de campañas (MyMemory). Opcionales: sin clave usa la cuota anónima.
+      - key: MYMEMORY_KEY
+        sync: false
+      - key: MYMEMORY_EMAIL
+        sync: false

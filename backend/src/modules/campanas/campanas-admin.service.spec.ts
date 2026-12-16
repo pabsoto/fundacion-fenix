@@ -17,6 +17,7 @@ import { Auditoria } from '../auditoria/entities/auditoria.entity.js';
 import { CampanasAdminService } from './campanas-admin.service.js';
 import { GuardarCampanaDto } from './dto/guardar-campana.dto.js';
 import { StorageService } from '../storage/storage.service.js';
+import { TraduccionMyMemoryService } from '../traduccion/mymemory.service.js';
 import { Campana } from './entities/campana.entity.js';
 import { FotoCampana } from './entities/foto-campana.entity.js';
 
@@ -143,6 +144,7 @@ describe('CampanasAdminService', () => {
 
   const findFotos = vi.fn(async () => [] as unknown[]);
   const obtenerUrlPublica = vi.fn((ruta: string) => `https://fotos/${ruta}`);
+  const alIngles = vi.fn(async () => null as string | null);
 
   const servicio = new CampanasAdminService(
     { find, findOne, createQueryBuilder } as unknown as Repository<Campana>,
@@ -152,6 +154,7 @@ describe('CampanasAdminService', () => {
       obtenerUrlPublica,
       eliminar: eliminarArchivo,
     } as unknown as StorageService,
+    { alIngles } as unknown as TraduccionMyMemoryService,
   );
 
   beforeEach(() => {
@@ -184,6 +187,42 @@ describe('CampanasAdminService', () => {
         datosAntes: null,
       }),
     );
+  });
+
+  it('traduce título y descripción cuando el inglés no viene en la petición', async () => {
+    alIngles.mockImplementation(async (texto: string) => `EN ${texto}`);
+    const { tituloEn: _titulo, descripcionEn: _descripcion, ...sinIngles } = entrada;
+
+    await servicio.crear(sinIngles, ADMIN_ID);
+
+    expect(alIngles).toHaveBeenCalledWith('Campaña Villa Adela');
+    expect(alIngles).toHaveBeenCalledWith('Esterilización gratuita');
+    expect(crear).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tituloEn: 'EN Campaña Villa Adela',
+        descripcionEn: 'EN Esterilización gratuita',
+      }),
+    );
+  });
+
+  it('conserva el inglés si el español no cambió', async () => {
+    findOneTransaccion.mockResolvedValue(
+      crearCampana({
+        tituloEs: entrada.tituloEs,
+        tituloEn: 'Already translated',
+        descripcionEs: entrada.descripcionEs,
+        descripcionEn: 'Free sterilization',
+      }),
+    );
+    const { tituloEn: _titulo, descripcionEn: _descripcion, ...sinIngles } = entrada;
+
+    await servicio.actualizar(CAMPANA_ID, sinIngles, ADMIN_ID);
+
+    expect(alIngles).not.toHaveBeenCalled();
+    expect(guardar.mock.calls[0][0]).toMatchObject({
+      tituloEn: 'Already translated',
+      descripcionEn: 'Free sterilization',
+    });
   });
 
   it('actualiza solo los campos editables y conserva cifras y autor original', async () => {

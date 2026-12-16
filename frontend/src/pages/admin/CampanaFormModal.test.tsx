@@ -15,6 +15,8 @@ const base: CampanaFormulario = {
   lugar: '',
   fecha: '',
   descripcion: '',
+  tituloEn: '',
+  descripcionEn: '',
   publicada: false,
   perrosMachos: '',
   perrosHembras: '',
@@ -83,5 +85,15 @@ describe('CampanaFormModal', () => {
     });
 
     expect(screen.getByAltText('jornada.jpg')).toBeTruthy();
+  });
+
+  it('abre el texto en inglés y muestra título y descripción', () => {
+    render(<CampanaFormModal campana={null} onCerrar={() => undefined} onGuardada={() => undefined} />);
+
+    expect(screen.queryByLabelText('Título en inglés (opcional)')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Texto en inglés/ }));
+
+    expect(screen.getByLabelText('Título en inglés (opcional)')).toBeTruthy();
+    expect(screen.getByLabelText('Descripción en inglés (opcional)')).toBeTruthy();
   });
 });

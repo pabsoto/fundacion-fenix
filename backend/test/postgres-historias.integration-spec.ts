@@ -11,6 +11,7 @@ import { Historia } from '../src/modules/historias/entities/historia.entity.js';
 import { FotosHistoriaService } from '../src/modules/historias/fotos-historia.service.js';
 import { HistoriasAdminService } from '../src/modules/historias/historias-admin.service.js';
 import type { StorageService } from '../src/modules/storage/storage.service.js';
+import { TraduccionMyMemoryService } from '../src/modules/traduccion/mymemory.service.js';
 import { crearJpg } from './utils/imagenes.js';
 
 const URL_PRUEBAS = process.env.TEST_DATABASE_URL;
@@ -200,6 +201,7 @@ describe.skipIf(!URL_PRUEBAS)('historias en PostgreSQL (integración)', () => {
       repositorio,
       dataSource,
       storage,
+      new TraduccionMyMemoryService(),
     );
     const fotos = new FotosHistoriaService(repositorio, dataSource, storage);
     const entrada = {

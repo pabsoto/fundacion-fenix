@@ -35,12 +35,17 @@ export class GuardarHistoriaDto {
   @MaxLength(200)
   tituloEs: string;
 
-  @ApiProperty({ maxLength: 200, example: 'Luna found a home' })
-  @Transform(textoObligatorio)
+  @ApiPropertyOptional({
+    nullable: true,
+    maxLength: 200,
+    example: 'Luna found a home',
+    description: 'Si viene vacío, el servidor lo traduce al guardar.',
+  })
+  @Transform(textoOpcional)
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MaxLength(200)
-  tituloEn: string;
+  tituloEn?: string | null;
 
   @ApiProperty({ maxLength: 4_000 })
   @Transform(textoObligatorio)
@@ -49,12 +54,16 @@ export class GuardarHistoriaDto {
   @MaxLength(4_000)
   textoEs: string;
 
-  @ApiProperty({ maxLength: 4_000 })
-  @Transform(textoObligatorio)
+  @ApiPropertyOptional({
+    nullable: true,
+    maxLength: 4_000,
+    description: 'Si viene vacío, el servidor lo traduce al guardar.',
+  })
+  @Transform(textoOpcional)
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MaxLength(4_000)
-  textoEn: string;
+  textoEn?: string | null;
 
   @ApiPropertyOptional({
     nullable: true,
