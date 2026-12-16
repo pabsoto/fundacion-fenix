@@ -32,7 +32,9 @@ import {
 type ApiCampanaAdmin = {
   id: string;
   tituloEs: string;
+  tituloEn: string | null;
   descripcionEs: string | null;
+  descripcionEn: string | null;
   lugar: string | null;
   fecha: string | null;
   estado: string;
@@ -57,6 +59,8 @@ function desdeApi(campana: ApiCampanaAdmin): CampanaConTotales {
     lugar: campana.lugar,
     fecha: soloFecha(campana.fecha),
     descripcion: campana.descripcionEs,
+    tituloEn: campana.tituloEn,
+    descripcionEn: campana.descripcionEn,
     fotos: campana.fotos.map((foto) => foto.url),
     fotoIds: campana.fotos.map((foto) => foto.id),
     estado: campana.estado as EstadoCampana,
@@ -70,11 +74,13 @@ function desdeApi(campana: ApiCampanaAdmin): CampanaConTotales {
 }
 
 function cuerpoApi(entrada: CampanaEntrada) {
-  // No se envían totales, fotos ni textos en inglés: los totales los calcula el
-  // backend y las fotos se suben aparte.
+  // No se envían totales ni fotos: los totales los calcula el backend y las
+  // fotos se suben aparte. El inglés vacío lo traduce MyMemory al guardar.
   return {
     tituloEs: entrada.titulo,
+    tituloEn: entrada.tituloEn?.trim() || null,
     descripcionEs: entrada.descripcion,
+    descripcionEn: entrada.descripcionEn?.trim() || null,
     lugar: entrada.lugar,
     fecha: entrada.fecha,
     estado: entrada.estado,

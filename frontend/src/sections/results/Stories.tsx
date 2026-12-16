@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
@@ -43,7 +43,20 @@ export function TarjetaHistoria({
   const t = i18n.getFixedT(lang);
   const [fotoRota, setFotoRota] = useState(false);
   const [abierta, setAbierta] = useState(false);
+  const [textoCortado, setTextoCortado] = useState(false);
+  const textoRef = useRef<HTMLParagraphElement>(null);
   const hayFoto = Boolean(story.photo) && !fotoRota;
+
+  useLayoutEffect(() => {
+    const nodo = textoRef.current;
+    if (!nodo) return;
+    const medir = () => setTextoCortado(nodo.scrollHeight - nodo.clientHeight > 1);
+    medir();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observador = new ResizeObserver(medir);
+    observador.observe(nodo);
+    return () => observador.disconnect();
+  }, [story.text, story.title, lang]);
 
   function cambiarPanel(abierto: boolean) {
     setAbierta(abierto);
@@ -84,17 +97,22 @@ export function TarjetaHistoria({
         )}
       </div>
 
-      <div className="flex min-h-0 flex-[2] flex-col gap-2 overflow-hidden p-6">
+      <div className="flex min-h-0 flex-[2] flex-col gap-2 p-6">
         <p className="t-small shrink-0 text-negro">
           {story.animalName} · <time dateTime={story.date}>{formatStoryDate(story.date, lang)}</time>
         </p>
         <h4 className="line-clamp-2 shrink-0 t-heading-card text-negro">{story.title[lang]}</h4>
-        <p className="line-clamp-3 t-body text-negro">{story.text[lang]}</p>
-        {story.author && (
-          <p className="line-clamp-1 shrink-0 t-small text-negro">
-            {t('stories.by_author', { author: story.author })}
+        <div className="relative min-h-0 flex-1">
+          <p ref={textoRef} className="h-full overflow-hidden t-body text-negro">
+            {story.text[lang]}
           </p>
-        )}
+          {textoCortado ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-blanco to-transparent backdrop-blur-[2px] [mask-image:linear-gradient(to_top,black,transparent)] [-webkit-mask-image:linear-gradient(to_top,black,transparent)]"
+            />
+          ) : null}
+        </div>
         <button
           type="button"
           className="mt-auto shrink-0 self-start text-left t-body-strong text-negro underline underline-offset-2"
@@ -285,37 +303,52 @@ function PanelHistoria({
       role="dialog"
       aria-modal="true"
       aria-labelledby={tituloId}
-      className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={onCerrar}
     >
       <div className="absolute inset-0 bg-velo" />
       <div
-        className="relative z-10 flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-panel bg-blanco shadow-lift"
+        className="relative z-10 grid h-[min(40rem,calc(100dvh-2rem))] w-full max-w-4xl grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-panel border border-linea bg-blanco shadow-lift md:grid-cols-[minmax(16rem,0.9fr)_minmax(0,1.1fr)] md:grid-rows-1"
         onClick={(evento) => evento.stopPropagation()}
       >
-        <div className="flex items-center justify-end px-4 pt-4">
-          <IconButton type="button" ref={cerrarRef} aria-label={t('stories.close')} onClick={onCerrar}>
-            <X className="h-5 w-5 text-negro" aria-hidden />
-          </IconButton>
+        <IconButton
+          type="button"
+          ref={cerrarRef}
+          aria-label={t('stories.close')}
+          className="absolute top-4 right-4 z-10"
+          onClick={onCerrar}
+        >
+          <X className="h-5 w-5 text-negro" aria-hidden />
+        </IconButton>
+        <div className="flex flex-col gap-4 bg-crema-tono p-5 md:min-h-0 md:p-8">
+          <div className="flex h-52 items-center justify-center overflow-hidden rounded-card bg-blanco md:h-auto md:min-h-0 md:flex-1">
+            {hayFoto && story.photo ? (
+              <img
+                src={story.photo}
+                alt={story.animalName}
+                className="max-h-full max-w-full object-contain"
+              />
+            ) : (
+              <span className="t-eyebrow px-4 text-center text-negro">{t('stories.photo_placeholder')}</span>
+            )}
+          </div>
+          <div className="shrink-0">
+            <p className="t-body-strong text-negro">{story.animalName}</p>
+            <time className="t-small text-texto-secundario" dateTime={story.date}>
+              {formatStoryDate(story.date, lang)}
+            </time>
+          </div>
         </div>
-        <div className="overflow-y-auto px-6 pb-6">
-          {hayFoto && story.photo && (
-            <img
-              src={story.photo}
-              alt={story.animalName}
-              className="mb-5 max-h-72 w-full rounded-card object-contain"
-            />
-          )}
-          <p className="t-small text-negro">
-            {story.animalName} · <time dateTime={story.date}>{formatStoryDate(story.date, lang)}</time>
-          </p>
-          <h4 id={tituloId} className="mt-2 t-heading-card text-negro">
+        <div className="flex min-h-0 flex-col gap-5 overflow-y-auto px-6 py-6 md:px-10 md:py-10 md:pr-20">
+          <h4 id={tituloId} className="t-heading-card text-negro">
             {story.title[lang]}
           </h4>
-          <p className="mt-4 whitespace-pre-wrap t-body text-negro">{story.text[lang]}</p>
-          {story.author && (
-            <p className="mt-4 t-small text-negro">{t('stories.by_author', { author: story.author })}</p>
-          )}
+          <p className="whitespace-pre-wrap t-body text-negro">{story.text[lang]}</p>
+          {story.author ? (
+            <p className="mt-auto t-small text-texto-secundario">
+              {t('stories.by_author', { author: story.author })}
+            </p>
+          ) : null}
         </div>
       </div>
     </div>,

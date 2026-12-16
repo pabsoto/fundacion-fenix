@@ -26,6 +26,20 @@ export function listarContenido(): Promise<ContenidoInstitucionalAdmin[]> {
   return pedirJson<ContenidoInstitucionalAdmin[]>('/admin/contenido')
 }
 
+/** Traduce un texto del contenido. Null si MyMemory no respondió: el inglés no se borra. */
+export async function traducirTexto(texto: string): Promise<string | null> {
+  const limpio = texto.trim()
+  if (!limpio) return null
+  try {
+    const respuesta = await enviarJson<{ texto: string | null }>('POST', '/admin/traduccion', {
+      texto: limpio,
+    })
+    return respuesta.texto
+  } catch {
+    return null
+  }
+}
+
 export function actualizarContenido(
   clave: string,
   cuerpo: ActualizarContenido,

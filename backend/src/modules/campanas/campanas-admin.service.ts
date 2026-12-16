@@ -40,6 +40,7 @@ import {
 import { CorregirCifrasCampanaDto } from './dto/corregir-cifras-campana.dto.js';
 import { GuardarCampanaDto } from './dto/guardar-campana.dto.js';
 import { StorageService } from '../storage/storage.service.js';
+import { TraduccionMyMemoryService } from '../traduccion/mymemory.service.js';
 import { Campana, type EstadoCampana } from './entities/campana.entity.js';
 import { FotoCampana } from './entities/foto-campana.entity.js';
 
@@ -62,6 +63,7 @@ export class CampanasAdminService {
     @InjectRepository(FotoCampana)
     private readonly fotos: Repository<FotoCampana>,
     private readonly storage: StorageService,
+    private readonly traduccion: TraduccionMyMemoryService,
   ) {}
 
   /** Campañas activas que cumplen los filtros de año y mes de la lista. */
@@ -291,9 +293,10 @@ export class CampanasAdminService {
     return this.ejecutar('No fue posible crear la campaña', async (manager) => {
       const campanas = manager.getRepository(Campana);
       const ahora = new Date();
+      const conIngles = await this.completarIngles(entrada);
       const guardada = await campanas.save(
         campanas.create({
-          ...this.camposEditables(entrada),
+          ...this.camposEditables(conIngles),
           creadoPorId: administradorId,
           actualizadoPorId: administradorId,
           creadoEn: ahora,
@@ -337,7 +340,8 @@ export class CampanasAdminService {
         }
 
         const datosAntes = this.aSnapshot(existente);
-        Object.assign(existente, this.camposEditables(entrada), {
+        const conIngles = await this.completarIngles(entrada, existente);
+        Object.assign(existente, this.camposEditables(conIngles), {
           actualizadoPorId: administradorId,
           actualizadoEn: new Date(),
         });
@@ -598,6 +602,47 @@ export class CampanasAdminService {
     >,
   ): Promise<void> {
     await auditorias.save(auditorias.create({ tabla: TABLA, ...datos }));
+  }
+
+  /**
+   * Rellena el inglés que el panel no envía. Si el español no cambió, conserva
+   * la traducción que ya estaba. Si MyMemory falla, tampoco la borra.
+   */
+  private async completarIngles(
+    entrada: GuardarCampanaDto,
+    previo?: Pick<Campana, 'tituloEs' | 'tituloEn' | 'descripcionEs' | 'descripcionEn'>,
+  ): Promise<GuardarCampanaDto> {
+    return {
+      ...entrada,
+      tituloEn: await this.ingles(
+        entrada.tituloEs,
+        entrada.tituloEn,
+        previo?.tituloEs,
+        previo?.tituloEn,
+      ),
+      descripcionEn: await this.ingles(
+        entrada.descripcionEs ?? null,
+        entrada.descripcionEn,
+        previo?.descripcionEs,
+        previo?.descripcionEn,
+      ),
+    };
+  }
+
+  private async ingles(
+    espanol: string | null,
+    pedido: string | null | undefined,
+    espanolPrevio: string | null | undefined,
+    inglesPrevio: string | null | undefined,
+  ): Promise<string | null> {
+    const texto = espanol?.trim() ?? '';
+    const pedidoLimpio = typeof pedido === 'string' ? pedido.trim() : '';
+    if (!texto) return null;
+    const previoLimpio = inglesPrevio?.trim() ?? '';
+    const loEditaron = pedidoLimpio !== '' && pedidoLimpio !== previoLimpio;
+    if (loEditaron) return pedidoLimpio;
+    if ((espanolPrevio?.trim() ?? '') === texto && previoLimpio) return previoLimpio;
+    return (await this.traduccion.alIngles(texto)) ?? (previoLimpio || null);
   }
 
   private camposEditables(entrada: GuardarCampanaDto) {

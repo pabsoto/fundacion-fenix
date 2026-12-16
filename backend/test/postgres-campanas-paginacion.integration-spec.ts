@@ -11,6 +11,7 @@ import { AgregarTelefonoAdoptante1737000000000 } from '../src/database/migration
 import { AnimalesAdminService } from '../src/modules/animales/animales-admin.service.js';
 import { Animal } from '../src/modules/animales/entities/animal.entity.js';
 import { CampanasAdminService } from '../src/modules/campanas/campanas-admin.service.js';
+import { TraduccionMyMemoryService } from '../src/modules/traduccion/mymemory.service.js';
 import { Campana } from '../src/modules/campanas/entities/campana.entity.js';
 import { FotoCampana } from '../src/modules/campanas/entities/foto-campana.entity.js';
 import { StorageService } from '../src/modules/storage/storage.service.js';
@@ -98,6 +99,7 @@ describe.skipIf(!URL_PRUEBAS)(
         base,
         base.getRepository(FotoCampana),
         storage,
+        new TraduccionMyMemoryService(),
       );
       animales = new AnimalesAdminService(
         base.getRepository(Animal),

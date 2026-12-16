@@ -28,9 +28,9 @@ export type HistoriaAdmin = {
 export type GuardarHistoria = {
   animalNombre: string
   tituloEs: string
-  tituloEn: string
+  tituloEn: string | null
   textoEs: string
-  textoEn: string
+  textoEn: string | null
   autorNombre: string | null
   fechaHistoria: string
 }

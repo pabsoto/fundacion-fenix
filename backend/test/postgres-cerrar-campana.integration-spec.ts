@@ -8,6 +8,7 @@ import { CrearTablaFotosCampana1731000000000 } from '../src/database/migrations/
 import { CrearTablaAnimales1732000000000 } from '../src/database/migrations/1732000000000-CrearTablaAnimales.js';
 import { AgregarBorradoLogicoCampanas1733000000000 } from '../src/database/migrations/1733000000000-AgregarBorradoLogicoCampanas.js';
 import { CampanasAdminService } from '../src/modules/campanas/campanas-admin.service.js';
+import { TraduccionMyMemoryService } from '../src/modules/traduccion/mymemory.service.js';
 import { Campana } from '../src/modules/campanas/entities/campana.entity.js';
 import { FotoCampana } from '../src/modules/campanas/entities/foto-campana.entity.js';
 import { StorageService } from '../src/modules/storage/storage.service.js';
@@ -80,6 +81,7 @@ describe.skipIf(!URL_PRUEBAS)(
         base,
         base.getRepository(FotoCampana),
         storage,
+        new TraduccionMyMemoryService(),
       );
       publico = new ImpactoPublicoService(base, storage);
     }, 60_000);

@@ -73,13 +73,14 @@ function llenar(valores: {
   fireEvent.change(screen.getByLabelText('Título *'), {
     target: { value: valores.titulo ?? 'Luna encontró un hogar' },
   })
-  fireEvent.change(screen.getByLabelText('Title *'), {
-    target: { value: valores.title ?? 'Luna found a home' },
-  })
   fireEvent.change(screen.getByLabelText('Texto *'), {
     target: { value: valores.texto ?? 'Texto de la historia.' },
   })
-  fireEvent.change(screen.getByLabelText('Text *'), {
+  fireEvent.click(screen.getByRole('button', { name: /Texto en inglés/ }))
+  fireEvent.change(screen.getByLabelText('Título en inglés (opcional)'), {
+    target: { value: valores.title ?? 'Luna found a home' },
+  })
+  fireEvent.change(screen.getByLabelText('Texto en inglés (opcional)'), {
     target: { value: valores.text ?? 'Story text.' },
   })
   fireEvent.change(screen.getByLabelText('Fecha de la historia *'), {
@@ -325,11 +326,11 @@ describe('PanelHistorias', () => {
 
     const tarjeta = screen.getByRole('article')
     expect(within(tarjeta).getByRole('heading', { name: 'Título en vivo' })).toBeTruthy()
-    expect(within(tarjeta).getByText('Por Ana')).toBeTruthy()
+    expect(within(tarjeta).queryByText('Por Ana')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'EN' }))
     expect(within(tarjeta).getByRole('heading', { name: 'Live title' })).toBeTruthy()
-    expect(within(tarjeta).getByText('By Ana')).toBeTruthy()
+    expect(within(tarjeta).queryByText('By Ana')).toBeNull()
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement
     fireEvent.change(input, {

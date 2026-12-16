@@ -161,6 +161,7 @@ describe('application bootstrap (e2e)', () => {
         '/api/admin/donaciones',
         '/api/admin/donaciones/qr',
         '/api/admin/health',
+        '/api/admin/traduccion',
         '/api/auth/google',
         '/api/auth/google/callback',
         '/api/auth/logout',

@@ -75,7 +75,10 @@ describe('Stories en modo demostración', () => {
       expect(screen.getByRole('heading', { name: title })).toBeTruthy();
     }
     expect(screen.getByText('12 de septiembre de 2026')).toBeTruthy();
-    expect(screen.getByText('Por Equipo FÉNIX')).toBeTruthy();
+    expect(screen.queryByText('Por Equipo FÉNIX')).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Conocer historia completa →' })[0]);
+    expect(screen.getByRole('dialog').textContent).toContain('Por Equipo FÉNIX');
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar historia' }));
     expect(screen.queryByText('Adoptado')).toBeNull();
     expect(screen.queryByText('En recuperación')).toBeNull();
     expect(screen.getAllByText(/Historia ficticia de demostración:/)).toHaveLength(3);

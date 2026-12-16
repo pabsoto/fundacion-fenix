@@ -62,8 +62,10 @@ el modelo.
 | Campo           | Regla                                  |
 | --------------- | -------------------------------------- |
 | `animalNombre`  | Obligatorio, máximo 100 caracteres     |
-| `tituloEs/En`   | Obligatorios, máximo 200 caracteres    |
-| `textoEs/En`    | Obligatorios, máximo 4000 caracteres   |
+| `tituloEs`      | Obligatorio, máximo 200 caracteres     |
+| `tituloEn`      | Opcional, máximo 200. Vacío se traduce al guardar |
+| `textoEs`       | Obligatorio, máximo 4000 caracteres    |
+| `textoEn`       | Opcional, máximo 4000. Vacío se traduce al guardar |
 | `autorNombre`   | Opcional, máximo 100; vacío es `null`  |
 | `fechaHistoria` | Obligatoria, `AAAA-MM-DD`              |
 

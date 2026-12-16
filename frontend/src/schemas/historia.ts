@@ -23,9 +23,9 @@ export type FormularioHistoria = {
 export type DatosHistoria = {
   animalNombre: string
   tituloEs: string
-  tituloEn: string
+  tituloEn: string | null
   textoEs: string
-  textoEn: string
+  textoEn: string | null
   autorNombre: string | null
   fechaHistoria: string
   visible: boolean
@@ -67,6 +67,11 @@ function obligatorio(valor: string, maximo: number, largo: string): string | und
   return undefined
 }
 
+function opcional(valor: string, maximo: number, largo: string): string | undefined {
+  if (valor.trim().length > maximo) return largo
+  return undefined
+}
+
 export function validarHistoria(
   formulario: FormularioHistoria,
   tieneFotoGuardada: boolean,
@@ -75,9 +80,9 @@ export function validarHistoria(
   const errores: ErroresHistoria = {}
   const animal = obligatorio(formulario.animalNombre, MAX_ANIMAL_HISTORIA, textos.animalLargo)
   const tituloEs = obligatorio(formulario.tituloEs, MAX_TITULO_HISTORIA, textos.tituloLargo)
-  const tituloEn = obligatorio(formulario.tituloEn, MAX_TITULO_HISTORIA, textos.tituloLargo)
+  const tituloEn = opcional(formulario.tituloEn, MAX_TITULO_HISTORIA, textos.tituloLargo)
   const textoEs = obligatorio(formulario.textoEs, MAX_TEXTO_HISTORIA, textos.textoLargo)
-  const textoEn = obligatorio(formulario.textoEn, MAX_TEXTO_HISTORIA, textos.textoLargo)
+  const textoEn = opcional(formulario.textoEn, MAX_TEXTO_HISTORIA, textos.textoLargo)
   const autor = formulario.autorNombre.trim()
   if (animal) errores.animalNombre = animal
   if (tituloEs) errores.tituloEs = tituloEs
@@ -101,9 +106,9 @@ export function validarHistoria(
     datos: {
       animalNombre: formulario.animalNombre.trim(),
       tituloEs: formulario.tituloEs.trim(),
-      tituloEn: formulario.tituloEn.trim(),
+      tituloEn: formulario.tituloEn.trim() || null,
       textoEs: formulario.textoEs.trim(),
-      textoEn: formulario.textoEn.trim(),
+      textoEn: formulario.textoEn.trim() || null,
       autorNombre: autor || null,
       fechaHistoria: formulario.fechaHistoria,
       visible: formulario.visible,

@@ -38,6 +38,8 @@ const VACIO: CampanaFormulario = {
   lugar: '',
   fecha: '',
   descripcion: '',
+  tituloEn: '',
+  descripcionEn: '',
   publicada: true,
   perrosMachos: '',
   perrosHembras: '',
@@ -53,6 +55,8 @@ function formularioDe(campana: CampanaConTotales | null): CampanaFormulario {
     lugar: campana.lugar ?? '',
     fecha: campana.fecha ?? '',
     descripcion: campana.descripcion ?? '',
+    tituloEn: campana.tituloEn ?? '',
+    descripcionEn: campana.descripcionEn ?? '',
     publicada: campana.estado !== 'borrador',
     perrosMachos: String(campana.perrosMachos),
     perrosHembras: String(campana.perrosHembras),
@@ -258,6 +262,7 @@ export function CampanaFormModal({
   const [borrando, setBorrando] = useState(false);
   const [errorBorrado, setErrorBorrado] = useState<string | null>(null);
   const [descartar, setDescartar] = useState(false);
+  const [inglesAbierto, setInglesAbierto] = useState(false);
   const edicion = campana !== null;
   const total = sumaContadores([
     formulario.perrosMachos,
@@ -531,12 +536,52 @@ export function CampanaFormModal({
             {formatNumber(total, 'es')}
           </p>
         </div>
-        <div className="flex items-center justify-between gap-4 rounded-btn border border-linea px-5 py-3.5">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <p className="t-nav text-negro">{textos.ingles}</p>
-            <p className="t-small text-negro">{textos.inglesNota}</p>
-          </div>
-          <ChevronDown className="size-5 shrink-0 text-negro" aria-hidden="true" />
+        <div className="rounded-btn border border-linea">
+          <button
+            type="button"
+            className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-3.5 text-left"
+            aria-expanded={inglesAbierto}
+            aria-controls={`${formId}-ingles`}
+            onClick={() => setInglesAbierto((abierto) => !abierto)}
+          >
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="t-nav text-negro">{textos.ingles}</span>
+              <span className="t-small text-negro">{textos.inglesNota}</span>
+            </span>
+            <ChevronDown
+              className={
+                inglesAbierto
+                  ? 'size-5 shrink-0 rotate-180 text-negro'
+                  : 'size-5 shrink-0 text-negro'
+              }
+              aria-hidden="true"
+            />
+          </button>
+          {inglesAbierto ? (
+            <div id={`${formId}-ingles`} className="flex flex-col gap-4 border-t border-linea px-5 py-4">
+              <CampoTexto
+                id={`${formId}-titulo-en`}
+                etiqueta={textos.tituloIngles}
+                valor={formulario.tituloEn}
+                placeholder={textos.tituloInglesPlaceholder}
+                idioma="en"
+                deshabilitado={guardando}
+                error={errores.tituloEn}
+                onChange={(valor) => actualizar('tituloEn', valor)}
+              />
+              <CampoTexto
+                id={`${formId}-descripcion-en`}
+                etiqueta={textos.descripcionIngles}
+                valor={formulario.descripcionEn}
+                placeholder={textos.descripcionInglesPlaceholder}
+                multilinea
+                idioma="en"
+                deshabilitado={guardando}
+                error={errores.descripcionEn}
+                onChange={(valor) => actualizar('descripcionEn', valor)}
+              />
+            </div>
+          ) : null}
         </div>
         {pantallaCompleta ? null : (
         <Interruptor

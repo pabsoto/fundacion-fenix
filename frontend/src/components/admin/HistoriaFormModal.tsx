@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Calendar } from 'lucide-react'
+import { Calendar, ChevronDown } from 'lucide-react'
 import { BotonPildora } from '@/components/admin/ui/BotonPildora'
 import { CampoTexto } from '@/components/admin/ui/CampoTexto'
 import { Interruptor } from '@/components/admin/ui/Interruptor'
@@ -68,6 +68,7 @@ export function HistoriaFormModal({
   const [idioma, setIdioma] = useState<'es' | 'en'>('es')
   const [local, setLocal] = useState<{ url: string; ancho?: number; alto?: number } | null>(null)
   const [fotoQuitada, setFotoQuitada] = useState(false)
+  const [inglesAbierto, setInglesAbierto] = useState(false)
   const urlRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -103,6 +104,7 @@ export function HistoriaFormModal({
     const resultado = validarHistoria(formulario, Boolean(historia?.foto) && !fotoQuitada)
     if (!resultado.ok) {
       setErrores(resultado.errores)
+      if (resultado.errores.tituloEn || resultado.errores.textoEn) setInglesAbierto(true)
       return
     }
     setErrores({})
@@ -179,16 +181,6 @@ export function HistoriaFormModal({
           onChange={(valor) => asignar('tituloEs', valor)}
         />
         <CampoTexto
-          id={`${baseId}-titulo-en`}
-          etiqueta={textos.tituloEn}
-          valor={formulario.tituloEn}
-          placeholder={textos.tituloEnPlaceholder}
-          error={errores.tituloEn}
-          idioma="en"
-          deshabilitado={guardando}
-          onChange={(valor) => asignar('tituloEn', valor)}
-        />
-        <CampoTexto
           id={`${baseId}-texto-es`}
           etiqueta={textos.texto}
           valor={formulario.textoEs}
@@ -199,17 +191,53 @@ export function HistoriaFormModal({
           deshabilitado={guardando}
           onChange={(valor) => asignar('textoEs', valor)}
         />
-        <CampoTexto
-          id={`${baseId}-texto-en`}
-          etiqueta={textos.textoEn}
-          valor={formulario.textoEn}
-          placeholder={textos.textoEnPlaceholder}
-          multilinea
-          error={errores.textoEn}
-          idioma="en"
-          deshabilitado={guardando}
-          onChange={(valor) => asignar('textoEn', valor)}
-        />
+        <div className="rounded-btn border border-linea">
+          <button
+            type="button"
+            className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-3.5 text-left"
+            aria-expanded={inglesAbierto}
+            aria-controls={`${baseId}-ingles`}
+            onClick={() => setInglesAbierto((abierto) => !abierto)}
+          >
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="t-nav text-negro">{textos.ingles}</span>
+              <span className="t-small text-negro">{textos.inglesNota}</span>
+            </span>
+            <ChevronDown
+              className={
+                inglesAbierto
+                  ? 'size-5 shrink-0 rotate-180 text-negro'
+                  : 'size-5 shrink-0 text-negro'
+              }
+              aria-hidden="true"
+            />
+          </button>
+          {inglesAbierto ? (
+            <div id={`${baseId}-ingles`} className="flex flex-col gap-4 border-t border-linea px-5 py-4">
+              <CampoTexto
+                id={`${baseId}-titulo-en`}
+                etiqueta={textos.tituloEn}
+                valor={formulario.tituloEn}
+                placeholder={textos.tituloEnPlaceholder}
+                error={errores.tituloEn}
+                idioma="en"
+                deshabilitado={guardando}
+                onChange={(valor) => asignar('tituloEn', valor)}
+              />
+              <CampoTexto
+                id={`${baseId}-texto-en`}
+                etiqueta={textos.textoEn}
+                valor={formulario.textoEn}
+                placeholder={textos.textoEnPlaceholder}
+                multilinea
+                error={errores.textoEn}
+                idioma="en"
+                deshabilitado={guardando}
+                onChange={(valor) => asignar('textoEn', valor)}
+              />
+            </div>
+          ) : null}
+        </div>
         <CampoTexto
           id={`${baseId}-autor`}
           etiqueta={textos.autor}

@@ -13,6 +13,8 @@ export type CampanaFormulario = {
   lugar: string;
   fecha: string;
   descripcion: string;
+  tituloEn: string;
+  descripcionEn: string;
   /** Apagado = borrador: no se ve en el sitio público y lugar y fecha son opcionales. */
   publicada: boolean;
   perrosMachos: string;
@@ -63,6 +65,12 @@ export function validarCampana(formulario: CampanaFormulario): ResultadoCampana 
   if (descripcion.length > MAX_DESCRIPCION) {
     errores.descripcion = textosAdmin.supuestos.descripcionLarga;
   }
+  const tituloEn = formulario.tituloEn.trim();
+  if (tituloEn.length > MAX_TITULO) errores.tituloEn = textosAdmin.supuestos.tituloLargo;
+  const descripcionEn = formulario.descripcionEn.trim();
+  if (descripcionEn.length > MAX_DESCRIPCION) {
+    errores.descripcionEn = textosAdmin.supuestos.descripcionLarga;
+  }
 
   const fecha = formulario.fecha.trim();
   if (!fecha) {
@@ -99,6 +107,8 @@ export function validarCampana(formulario: CampanaFormulario): ResultadoCampana 
       fecha: fecha || null,
       estado: formulario.publicada ? 'publicada' : 'borrador',
       descripcion: descripcion || null,
+      tituloEn: tituloEn || null,
+      descripcionEn: descripcionEn || null,
       perrosMachos,
       perrosHembras,
       gatosMachos,
